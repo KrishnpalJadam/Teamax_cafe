@@ -1,4 +1,104 @@
+// import type { Metadata } from "next";
+// import { DM_Sans, Outfit, Kalam } from "next/font/google";
+// import "./reference.css";
+// import "./story-and-menu.css";
+// import "./teamax-theme.css";
+
+// const outfit = Outfit({
+//   subsets: ["latin"],
+//   variable: "--font-display",
+//   display: "swap",
+// });
+
+// const dmSans = DM_Sans({
+//   subsets: ["latin"],
+//   variable: "--font-body",
+//   display: "swap",
+// });
+
+// const kalam = Kalam({
+//   subsets: ["latin"],
+//   weight: ["400", "700"],
+//   variable: "--font-script",
+//   display: "swap",
+// });
+
+// const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.teamaxcafe.in";
+// // const siteUrl = "https://www.teamaxcafe.in";
+// export const metadata: Metadata = {
+//   metadataBase: new URL(siteUrl),
+//   title: {
+//     default: "TeaMax Cafe | Tea, Coffee & Cafe Franchise in India",
+//     template: "%s",
+//   },
+//   description:
+//     "Discover TeaMax Cafe for tea, coffee, shakes and tasty bites. Explore our menu, find a cafe or learn about our zero-royalty franchise opportunity.",
+//   keywords: [
+//     "TeaMax",
+//     "TeaMax cafe",
+//     "tea cafe",
+//     "coffee cafe",
+//     "Indian cafe franchise",
+//     "fresh juices",
+//     "milkshakes",
+//     "ice cream cafe",
+//     "cafe near me",
+//     "best tea cafe India",
+//     "kadak chai",
+//     "3 in 1 cafe model",
+//   ],
+//   applicationName: "TeaMax Café",
+//   authors: [{ name: "TeaMax Café" }],
+//   creator: "TeaMax Café",
+//   publisher: "TeaMax Café",
+//   robots: {
+//     index: true,
+//     follow: true,
+//     googleBot: {
+//       index: true,
+//       follow: true,
+//       "max-image-preview": "large",
+//       "max-snippet": -1,
+//       "max-video-preview": -1,
+//     },
+//   },
+//   // alternates: { canonical: "/" },
+//   openGraph: {
+//     type: "website",
+//     siteName: "TeaMax Café",
+//     title: "TeaMax Café | A Taste Worth Sharing",
+//     description:
+//       "A modern Indian café experience with tea, coffee, fresh juices, shakes, ice creams and everyday favourites.",
+//     url: siteUrl,
+//     locale: "en_IN",
+//     images: [{ url: "/images/cafe-interior.jpg", width: 1080, height: 864, alt: "TeaMax café interior" }],
+//   },
+//   twitter: {
+//     card: "summary_large_image",
+//     title: "TeaMax Café",
+//     description: "Tea, coffee, fresh juices, shakes and café favourites.",
+//     images: ["/images/cafe-interior.jpg"],
+//   },
+//   icons: { icon: "/images/fav.jpg" },
+// };
+
+// import { ScrollAnimations } from "./scroll-animations";
+
+// export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+//   return (
+//     <html lang="en" className={`scroll-smooth ${outfit.variable} ${dmSans.variable} ${kalam.variable}`}>
+//       <body className="antialiased">
+//         <ScrollAnimations />
+//         {children}
+//       </body>
+//     </html>
+//   );
+// }
+
+
+
 import type { Metadata } from "next";
+import Script from "next/script";
 import { DM_Sans, Outfit, Kalam } from "next/font/google";
 import "./reference.css";
 import "./story-and-menu.css";
@@ -23,8 +123,9 @@ const kalam = Kalam({
   display: "swap",
 });
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.teamaxcafe.in";
-// const siteUrl = "https://www.teamaxcafe.in";
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL || "https://www.teamaxcafe.in";
+
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
@@ -62,7 +163,6 @@ export const metadata: Metadata = {
       "max-video-preview": -1,
     },
   },
-  // alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     siteName: "TeaMax Café",
@@ -71,7 +171,14 @@ export const metadata: Metadata = {
       "A modern Indian café experience with tea, coffee, fresh juices, shakes, ice creams and everyday favourites.",
     url: siteUrl,
     locale: "en_IN",
-    images: [{ url: "/images/cafe-interior.jpg", width: 1080, height: 864, alt: "TeaMax café interior" }],
+    images: [
+      {
+        url: "/images/cafe-interior.jpg",
+        width: 1080,
+        height: 864,
+        alt: "TeaMax café interior",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
@@ -84,14 +191,54 @@ export const metadata: Metadata = {
 
 import { ScrollAnimations } from "./scroll-animations";
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default function RootLayout({
+  children,
+}: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`scroll-smooth ${outfit.variable} ${dmSans.variable} ${kalam.variable}`}>
+    <html
+      lang="en"
+      className={`scroll-smooth ${outfit.variable} ${dmSans.variable} ${kalam.variable}`}
+    >
       <body className="antialiased">
+
+        {/* Google Analytics 4 */}
+        <Script
+          src="https://www.googletagmanager.com/gtag/js?id=G-RJH1LXT3YS"
+          strategy="afterInteractive"
+        />
+
+        <Script id="google-analytics" strategy="afterInteractive">
+          {`
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){window.dataLayer.push(arguments);}
+            gtag('js', new Date());
+            gtag('config', 'G-RJH1LXT3YS');
+          `}
+        </Script>
+
+        {/* Meta Pixel */}
+        <Script id="meta-pixel" strategy="afterInteractive">
+          {`
+            !function(f,b,e,v,n,t,s)
+            {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+            n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+            if(!f._fbq)f._fbq=n;
+            n.push=n;n.loaded=!0;n.version='2.0';
+            n.queue=[];
+            t=b.createElement(e);t.async=!0;
+            t.src=v;s=b.getElementsByTagName(e)[0];
+            s.parentNode.insertBefore(t,s)}
+            (window, document,'script',
+            'https://connect.facebook.net/en_US/fbevents.js');
+
+            fbq('init', '194916860289389');
+            fbq('track', 'PageView');
+          `}
+        </Script>
+
         <ScrollAnimations />
         {children}
       </body>
     </html>
   );
 }
-
