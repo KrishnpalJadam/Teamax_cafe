@@ -26,6 +26,7 @@ const FOOD_IMAGE =
 
 type Cafe = {
     id: number;
+    slug: string;
     name: string;
     locality: string;
     address: string;
@@ -41,6 +42,7 @@ type Cafe = {
 const cafes: Cafe[] = [
     {
         id: 1,
+        slug: "kompally",
         name: "TeaMax Cafe – Kompally",
         locality: "Kompally",
         address:
@@ -86,7 +88,7 @@ export default function OurCentresContent() {
             if (mounted && Array.isArray(data) && data.length > 0) {
                 const formatted = data.map((c: any, i: number) => ({
                     id: c.id,
-                    slug: c.slug,
+                    slug: typeof c.slug === "string" ? c.slug.trim() : "",
                     name: c.name,
                     locality: c.locality || c.city,
                     address: c.address,
@@ -417,7 +419,7 @@ export default function OurCentresContent() {
 
                                             <Link
                                                 className="tm-button tm-view-button"
-                                                href={`/locations/stores?slug=${(cafe as any).slug || 'kompally'}`}
+                                                href={`/locations/stores/${String(cafe.slug || "").trim()}`}
                                             >
                                                 View Centre <ArrowRight size={17} />
                                             </Link>

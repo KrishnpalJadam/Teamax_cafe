@@ -7,7 +7,7 @@ import {
     Phone, ShoppingBag, Star, Utensils, Users, Wheat, Accessibility,
     X, Plus, Navigation, Percent, Wifi, Coffee
 } from "lucide-react";
-import { useSearchParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { getFeaturedProducts, getPrimaryOffer, getCommonMenu, getCommonCategories, getCentreBySlugOrId, getReviews, API_BASE_URL } from "../../lib/api";
 
 const ORDERED_DAYS = [
@@ -359,11 +359,36 @@ export function useStoreData() {
     return useContext(StoreContext);
 }
 
-export function StoreDataProvider({ children }: { children: ReactNode }) {
+export function StoreDataProvider({
+    children,
+    slug,
+    initialCentre = null,
+}: {
+    children: ReactNode;
+    slug?: string;
+    initialCentre?: any;
+}) {
     const searchParams = useSearchParams();
-    const slugOrId = searchParams?.get("slug") || searchParams?.get("id") || "kompally";
+    const routeParams = useParams<{ slug?: string | string[] }>();
+    const rawRouteSlug = Array.isArray(routeParams?.slug)
+        ? routeParams.slug[0]
+        : routeParams?.slug;
+    const rawSlugOrId =
+        slug ||
+        rawRouteSlug ||
+        searchParams?.get("slug") ||
+        searchParams?.get("id") ||
+        "kompally";
 
-    const [centre, setCentre] = useState<any>(null);
+    const slugOrId = useMemo(() => {
+        try {
+            return decodeURIComponent(rawSlugOrId).trim();
+        } catch {
+            return rawSlugOrId.trim();
+        }
+    }, [rawSlugOrId]);
+
+    const [centre, setCentre] = useState<any>(initialCentre);
     const [featuredProducts, setFeaturedProducts] = useState<any[]>(defaultMenuItems);
     const [commonMenu, setCommonMenu] = useState<any[]>(defaultMenuItems);
     const [offer, setOffer] = useState<any>(defaultOffer);

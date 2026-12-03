@@ -89,7 +89,33 @@ export async function getCentres(status = 'active') {
 }
 
 export async function getCentreBySlugOrId(idOrSlug: string) {
-  return fetchFromApi<any>(`/centres/${encodeURIComponent(idOrSlug)}`);
+  const cleaned = idOrSlug.trim();
+  const direct = await fetchFromApi<any>(`/centres/${encodeURIComponent(cleaned)}`);
+  if (direct) return direct;
+
+  // Fallback when a stored centre slug in the DB has accidental leading/trailing spaces
+  const centres = await getCentres('active');
+  if (Array.isArray(centres)) {
+    const target = cleaned.toLowerCase();
+    const match = centres.find((c: any) => {
+      const storedSlug = typeof c?.slug === 'string' ? c.slug.trim().toLowerCase() : '';
+      const storedId = c?.id != null ? String(c.id).trim().toLowerCase() : '';
+      return storedSlug === target || storedId === target;
+    });
+    if (match) {
+      if (match.id != null) {
+        const byId = await fetchFromApi<any>(`/centres/${encodeURIComponent(String(match.id))}`);
+        if (byId) return byId;
+      }
+      if (typeof match.slug === 'string' && match.slug !== cleaned) {
+        const byRawSlug = await fetchFromApi<any>(`/centres/${encodeURIComponent(match.slug)}`);
+        if (byRawSlug) return byRawSlug;
+      }
+      return match;
+    }
+  }
+
+  return null;
 }
 
 // 6. Lead Generation

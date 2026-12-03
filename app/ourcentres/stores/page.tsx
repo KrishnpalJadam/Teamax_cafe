@@ -61,9 +61,9 @@ export async function generateMetadata({
         centre.metaDescription ||
         `Visit ${name}${city ? ` in ${city}` : ""}${state ? `, ${state}` : ""}. Explore our menu, offers, café facilities and opening hours.`;
 
-    const canonical = `${siteUrl}/locations/stores/?slug=${encodeURIComponent(
-        centre.slug || slug
-    )}`;
+    const canonical = `${siteUrl}/locations/stores/${encodeURIComponent(
+        (centre.slug || slug).trim()
+    )}/`;
 
     return {
         title,

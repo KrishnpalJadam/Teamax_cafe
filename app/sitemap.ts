@@ -103,7 +103,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     console.warn("[sitemap] Failed to fetch franchise opportunities:", err);
   }
 
-  // 4. Dynamically Include Active Centre Pages (actual URL structure: /locations/stores/?slug=...)
+  // 4. Dynamically Include Active Centre Pages (actual URL structure: /locations/stores/<slug>/)
   const centrePages: MetadataRoute.Sitemap = [];
   try {
     const centres = await getCentres("active");
@@ -120,7 +120,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           seenSlugs.add(c.slug.trim());
           const rawDate = c.updatedAt || c.createdAt;
           centrePages.push({
-            url: `${base}/locations/stores/?slug=${encodeURIComponent(c.slug.trim())}`,
+            url: `${base}/locations/stores/${encodeURIComponent(c.slug.trim())}/`,
             lastModified: rawDate ? new Date(rawDate) : STATIC_LAST_MODIFIED,
             changeFrequency: "weekly" as const,
             priority: 0.8,
