@@ -22,8 +22,13 @@ export function BlogClient({ initialPosts }: { initialPosts: BlogPost[] }) {
     getBlogs().then((dbBlogs) => {
       if (mounted && Array.isArray(dbBlogs) && dbBlogs.length > 0) {
         const mapped: BlogPost[] = dbBlogs
-          .filter((b: any) => b.status === "published" || !b.status)
+          .filter(
+            (b: any) =>
+              b?.slug &&
+              (!b.status || String(b.status).toLowerCase() === "published")
+          )
           .map((b: any) => {
+            const cleanSlug = String(b.slug || "").trim().replace(/^\/+|\/+$/g, "");
             const rawDate = b.publishDate || b.createdAt;
 
             const dateStr = rawDate
@@ -35,7 +40,7 @@ export function BlogClient({ initialPosts }: { initialPosts: BlogPost[] }) {
 
             return {
               id: b.id,
-              slug: b.slug,
+              slug: cleanSlug,
               title: b.title,
               subtitle: b.excerpt || "",
               excerpt: b.excerpt || "",

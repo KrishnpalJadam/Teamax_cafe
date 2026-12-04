@@ -5,7 +5,7 @@ import { BlogClient } from "./blog-client";
 import { getBlogs } from "../lib/api";
 import Link from "next/link";
 
-export const dynamic = "force-static";
+export const revalidate = 60;
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.teamaxcafe.in";
 
@@ -46,7 +46,14 @@ export default async function BlogIndexPage() {
   try {
     const apiBlogs = await getBlogs();
     if (Array.isArray(apiBlogs) && apiBlogs.length > 0) {
-      const mappedApiBlogs: BlogPost[] = apiBlogs.map((b: any) => {
+      const mappedApiBlogs: BlogPost[] = apiBlogs
+        .filter(
+          (b: any) =>
+            b?.slug &&
+            (!b.status || String(b.status).toLowerCase() === "published")
+        )
+        .map((b: any) => {
+        const cleanSlug = String(b.slug || "").trim().replace(/^\/+|\/+$/g, "");
         const rawDate = b.publishDate || b.createdAt;
         const dateStr = rawDate
           ? new Date(rawDate).toLocaleDateString("en-IN", {
@@ -57,7 +64,7 @@ export default async function BlogIndexPage() {
 
         return {
           id: b.id,
-          slug: b.slug,
+          slug: cleanSlug,
           title: b.title,
           subtitle: (b.excerpt || "").replace(/<[^>]+>/g, ""),
           excerpt: (b.excerpt || "").replace(/<[^>]+>/g, ""),

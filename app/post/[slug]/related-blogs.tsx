@@ -38,14 +38,20 @@ export function RelatedBlogs({
           return;
         }
 
-        const published = apiBlogs.filter(
-          (b: any) =>
-            b.slug !== currentSlug &&
-            (!b.status || b.status === "published" || b.status === "active")
-        );
+        const cleanCurrentSlug = String(currentSlug || "").trim().replace(/^\/+|\/+$/g, "");
+        const published = apiBlogs.filter((b: any) => {
+          const cleanSlug = String(b?.slug || "").trim().replace(/^\/+|\/+$/g, "");
+          const status = String(b?.status || "").toLowerCase();
+          return (
+            cleanSlug &&
+            cleanSlug !== cleanCurrentSlug &&
+            (!status || status === "published" || status === "active")
+          );
+        });
 
         if (published.length > 0) {
           const mapped: RelatedPostCard[] = published.map((b: any) => {
+            const cleanSlug = String(b.slug || "").trim().replace(/^\/+|\/+$/g, "");
             const rawDate = b.publishDate || b.createdAt;
             const dateStr = rawDate
               ? new Date(rawDate).toLocaleDateString("en-IN", {
@@ -56,7 +62,7 @@ export function RelatedBlogs({
 
             return {
               id: b.id,
-              slug: b.slug,
+              slug: cleanSlug,
               title: b.title,
               category: b.category || "Chai Culture",
               readTime: b.readingTime || "5 min read",

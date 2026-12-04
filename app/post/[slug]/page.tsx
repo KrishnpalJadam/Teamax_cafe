@@ -7,9 +7,20 @@ import { ShareButtons } from "./share-buttons";
 import { RelatedBlogs } from "./related-blogs";
 import { getBlogs, getBlogBySlug } from "../../lib/api";
 
-export const dynamic = "force-static";
+export const dynamic = "auto";
+export const dynamicParams = true;
+export const revalidate = 60;
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.teamaxcafe.in";
+
+function normalizeBlogSlug(rawSlug: unknown): string {
+  if (typeof rawSlug !== "string") return "";
+  let decoded = rawSlug;
+  try {
+    decoded = decodeURIComponent(rawSlug);
+  } catch {}
+  return decoded.trim().replace(/^\/+|\/+$/g, "");
+}
 
 export async function generateStaticParams() {
   try {
@@ -18,8 +29,8 @@ export async function generateStaticParams() {
     const dbBlogs = await getBlogs();
 
     const staticSlugs = staticPosts
-      .filter((post) => post.slug)
-      .map((post) => post.slug);
+      .map((post) => normalizeBlogSlug(post.slug))
+      .filter(Boolean);
 
     const apiSlugs = Array.isArray(dbBlogs)
       ? dbBlogs
@@ -27,32 +38,41 @@ export async function generateStaticParams() {
           (blog: any) =>
             blog.slug &&
             (!blog.status ||
-              blog.status.toLowerCase() === "published")
+              String(blog.status).toLowerCase() === "published")
         )
-        .map((blog: any) => blog.slug)
+        .map((blog: any) => normalizeBlogSlug(blog.slug))
+        .filter(Boolean)
       : [];
 
     const allSlugs = [...new Set([...staticSlugs, ...apiSlugs])];
 
-    console.log("BLOG ROUTES GENERATED:", allSlugs);
+    console.log("BLOG ROUTES GENERATED:", allSlugs.length);
 
     return allSlugs.map((slug) => ({ slug }));
   } catch (error) {
     console.error("BLOG ROUTE GENERATION ERROR:", error);
 
-    return getAllBlogPosts().map((post) => ({
-      slug: post.slug,
-    }));
+    return getAllBlogPosts()
+      .map((post) => normalizeBlogSlug(post.slug))
+      .filter(Boolean)
+      .map((slug) => ({ slug }));
   }
 }
 
-async function resolveBlogPost(slug: string): Promise<BlogPost | null> {
+async function resolveBlogPost(rawSlug: string): Promise<BlogPost | null> {
+  const slug = normalizeBlogSlug(rawSlug);
+  if (!slug) return null;
+
   const staticPost = getBlogPostBySlug(slug);
   if (staticPost) return staticPost;
 
   try {
     const apiBlog = await getBlogBySlug(slug);
-    if (apiBlog && (apiBlog.status === "published" || !apiBlog.status)) {
+    if (
+      apiBlog &&
+      (!apiBlog.status || String(apiBlog.status).toLowerCase() === "published")
+    ) {
+      const cleanSlug = normalizeBlogSlug(apiBlog.slug) || slug;
       const rawDate = apiBlog.publishDate || apiBlog.createdAt;
       const dateStr = rawDate
         ? new Date(rawDate).toLocaleDateString("en-IN", {
@@ -63,7 +83,7 @@ async function resolveBlogPost(slug: string): Promise<BlogPost | null> {
 
       return {
         id: apiBlog.id,
-        slug: apiBlog.slug,
+        slug: cleanSlug,
         title: apiBlog.title,
         subtitle: (apiBlog.excerpt || "").replace(/<[^>]+>/g, "").trim(),
         excerpt: (apiBlog.excerpt || "").replace(/<[^>]+>/g, "").trim(),

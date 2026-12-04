@@ -2,7 +2,11 @@ import type { MetadataRoute } from "next";
 import { BLOG_POSTS } from "./post/blog-data";
 import { getBlogs, getCentres, getFranchiseOpportunities } from "./lib/api";
 
-export const dynamic = "force-static";
+export const revalidate = 60;
+
+function normalizeSitemapSlug(value: unknown): string {
+  return typeof value === "string" ? value.trim().replace(/^\/+|\/+$/g, "") : "";
+}
 
 // Fixed reference date for core static pages (avoiding assigning dynamic execution date unnecessarily)
 const STATIC_LAST_MODIFIED = new Date("2026-11-20T00:00:00.000Z");
@@ -41,14 +45,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     if (Array.isArray(apiBlogs)) {
       for (const b of apiBlogs) {
         // Exclude drafts, inactive records, and empty slugs
+        const cleanSlug = normalizeSitemapSlug(b?.slug);
         if (
           b &&
-          typeof b.slug === "string" &&
-          b.slug.trim().length > 0 &&
-          b.status === "published"
+          cleanSlug.length > 0 &&
+          (!b.status || String(b.status).toLowerCase() === "published")
         ) {
           const rawDate = b.updatedAt || b.publishDate || b.createdAt;
-          blogMap.set(b.slug.trim(), {
+          blogMap.set(cleanSlug, {
             lastModified: rawDate ? new Date(rawDate) : STATIC_LAST_MODIFIED,
           });
         }
@@ -81,17 +85,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     if (Array.isArray(opportunities)) {
       const seenSlugs = new Set<string>();
       for (const item of opportunities) {
+        const cleanSlug = normalizeSitemapSlug(item?.slug);
         if (
           item &&
-          typeof item.slug === "string" &&
-          item.slug.trim().length > 0 &&
+          cleanSlug.length > 0 &&
           item.status === "active" &&
-          !seenSlugs.has(item.slug.trim())
+          !seenSlugs.has(cleanSlug)
         ) {
-          seenSlugs.add(item.slug.trim());
+          seenSlugs.add(cleanSlug);
           const rawDate = item.updatedAt || item.createdAt;
           franchisePages.push({
-            url: `${base}/franchise/${encodeURIComponent(item.slug.trim())}/`,
+            url: `${base}/franchise/${encodeURIComponent(cleanSlug)}/`,
             lastModified: rawDate ? new Date(rawDate) : STATIC_LAST_MODIFIED,
             changeFrequency: "weekly" as const,
             priority: 0.8,
@@ -110,17 +114,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     if (Array.isArray(centres)) {
       const seenSlugs = new Set<string>();
       for (const c of centres) {
+        const cleanSlug = normalizeSitemapSlug(c?.slug);
         if (
           c &&
-          typeof c.slug === "string" &&
-          c.slug.trim().length > 0 &&
+          cleanSlug.length > 0 &&
           c.status === "active" &&
-          !seenSlugs.has(c.slug.trim())
+          !seenSlugs.has(cleanSlug)
         ) {
-          seenSlugs.add(c.slug.trim());
+          seenSlugs.add(cleanSlug);
           const rawDate = c.updatedAt || c.createdAt;
           centrePages.push({
-            url: `${base}/locations/stores/${encodeURIComponent(c.slug.trim())}/`,
+            url: `${base}/locations/stores/${encodeURIComponent(cleanSlug)}/`,
             lastModified: rawDate ? new Date(rawDate) : STATIC_LAST_MODIFIED,
             changeFrequency: "weekly" as const,
             priority: 0.8,

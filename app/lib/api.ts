@@ -173,6 +173,10 @@ export async function submitFranchiseEnquiry(payload: {
 }
 
 // 7. Blogs
+function normalizeSlugValue(value: unknown): string {
+  return typeof value === 'string' ? value.trim().replace(/^\/+|\/+$/g, '') : '';
+}
+
 export async function getBlogs(category?: string) {
   const query = category ? `?category=${encodeURIComponent(category)}` : '';
   const data = await fetchFromApi<any[]>(`/blogs${query}`);
@@ -180,7 +184,31 @@ export async function getBlogs(category?: string) {
 }
 
 export async function getBlogBySlug(idOrSlug: string) {
-  return fetchFromApi<any>(`/blogs/${encodeURIComponent(idOrSlug)}`);
+  const cleaned = normalizeSlugValue(idOrSlug);
+  if (!cleaned) return null;
+
+  const direct = await fetchFromApi<any>(`/blogs/${encodeURIComponent(cleaned)}`);
+  if (direct) return direct;
+
+  // Fallback when a stored blog slug in the DB has accidental leading/trailing slashes or whitespace
+  const blogs = await getBlogs();
+  if (Array.isArray(blogs)) {
+    const target = cleaned.toLowerCase();
+    const match = blogs.find((b: any) => {
+      const storedSlug = normalizeSlugValue(b?.slug).toLowerCase();
+      const storedId = b?.id != null ? String(b.id).trim().toLowerCase() : '';
+      return storedSlug === target || storedId === target;
+    });
+    if (match) {
+      if (match.id != null) {
+        const byId = await fetchFromApi<any>(`/blogs/${encodeURIComponent(String(match.id))}`);
+        if (byId) return byId;
+      }
+      return match;
+    }
+  }
+
+  return null;
 }
 
 // 8. Reviews & Testimonials
