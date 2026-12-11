@@ -58,28 +58,59 @@ const cafes: Cafe[] = [
 
 ];
 
-const localities = [
-    "All locations",
-    "Kompally",
-    "Gachibowli",
-    "Hitech City",
-    "Jubilee Hills",
-    "Banjara Hills",
-    "Kondapur",
-];
+function normalizeText(value?: string | null): string {
+    return typeof value === "string" ? value.trim().replace(/\s+/g, " ") : "";
+}
+
+function toFilterKey(value?: string | null): string {
+    return normalizeText(value).toLowerCase();
+}
+
+function countCapitalizedWords(value: string): number {
+    return value
+        .split(" ")
+        .filter((word) => word.length > 0 && word[0] === word[0].toUpperCase() && word[0] !== word[0].toLowerCase())
+        .length;
+}
+
+function formatDisplayLabel(value: string): string {
+    return value
+        .split(" ")
+        .map((word) =>
+            word.length > 0 && word === word.toLowerCase()
+                ? word[0].toUpperCase() + word.slice(1)
+                : word
+        )
+        .join(" ");
+}
+
+function uniqueSortedOptions(values: Array<string | undefined | null>): string[] {
+    const map = new Map<string, string>();
+    for (const raw of values) {
+        const clean = normalizeText(raw);
+        if (!clean) continue;
+        const formatted = formatDisplayLabel(clean);
+        const key = formatted.toLowerCase();
+        const existing = map.get(key);
+        if (!existing || countCapitalizedWords(formatted) > countCapitalizedWords(existing)) {
+            map.set(key, formatted);
+        }
+    }
+    return Array.from(map.values()).sort((a, b) => a.localeCompare(b));
+}
 
 export default function OurCentresContent() {
-    const [country, setCountry] = useState("India");
-    const [state, setState] = useState("Telangana");
-    const [city, setCity] = useState("Hyderabad");
-    const [locality, setLocality] = useState("All locations");
+    const [country, setCountry] = useState("");
+    const [state, setState] = useState("");
+    const [city, setCity] = useState("");
+    const [locality, setLocality] = useState("");
     const [sortBy, setSortBy] = useState("nearest");
     const [dbCafes, setDbCafes] = useState<any[]>([]);
     const [appliedFilters, setAppliedFilters] = useState({
-        country: "India",
-        state: "Telangana",
-        city: "Hyderabad",
-        locality: "All locations",
+        country: "",
+        state: "",
+        city: "",
+        locality: "",
     });
 
     useEffect(() => {
@@ -90,16 +121,18 @@ export default function OurCentresContent() {
                     id: c.id,
                     slug: typeof c.slug === "string" ? c.slug.trim() : "",
                     name: c.name,
-                    locality: c.locality || c.city,
+                    locality: normalizeText(c.locality || c.city),
                     address: c.address,
-                    city: c.city,
-                    state: c.state,
-                    country: c.country || "India",
+                    city: normalizeText(c.city),
+                    state: normalizeText(c.state),
+                    country: normalizeText(c.country) || "India",
                     rating: c.averageRating || 4.6,
                     reviews: c.reviewCount || 230,
                     distance: 0.8 + i * 1.5,
                     hours: "7:00 AM – 11:00 PM",
                     image: c.coverImage || CAFE_IMAGE,
+                    mapUrl: c.mapUrl,
+                    googleMapUrl: c.googleMapUrl,
                 }));
                 setDbCafes(formatted);
             }
@@ -112,65 +145,63 @@ export default function OurCentresContent() {
     const allCafes = dbCafes.length > 0 ? dbCafes : cafes;
 
     const availableCountries = useMemo(() => {
-        const list = Array.from(new Set(allCafes.map((c) => c.country).filter(Boolean)));
-        return list.length > 0 ? list : ["India"];
+        return uniqueSortedOptions(allCafes.map((c) => c.country));
     }, [allCafes]);
 
     const availableStates = useMemo(() => {
-        const list = Array.from(
-            new Set(
-                allCafes
-                    .filter((c) => !country || c.country === country)
-                    .map((c) => c.state)
-                    .filter(Boolean)
-            )
+        const selectedCountryKey = toFilterKey(country);
+        return uniqueSortedOptions(
+            allCafes
+                .filter((c) => !selectedCountryKey || toFilterKey(c.country) === selectedCountryKey)
+                .map((c) => c.state)
         );
-        return list.length > 0 ? list : ["Telangana"];
     }, [allCafes, country]);
 
     const availableCities = useMemo(() => {
-        const list = Array.from(
-            new Set(
-                allCafes
-                    .filter(
-                        (c) =>
-                            (!state || c.state === state) &&
-                            (!country || c.country === country)
-                    )
-                    .map((c) => c.city)
-                    .filter(Boolean)
-            )
+        const selectedCountryKey = toFilterKey(country);
+        const selectedStateKey = toFilterKey(state);
+        return uniqueSortedOptions(
+            allCafes
+                .filter(
+                    (c) =>
+                        (!selectedCountryKey || toFilterKey(c.country) === selectedCountryKey) &&
+                        (!selectedStateKey || toFilterKey(c.state) === selectedStateKey)
+                )
+                .map((c) => c.city)
         );
-        return list.length > 0 ? list : ["Hyderabad"];
     }, [allCafes, country, state]);
 
     const availableLocalities = useMemo(() => {
-        const list = Array.from(
-            new Set(
-                allCafes
-                    .filter(
-                        (c) =>
-                            (!city || c.city === city) &&
-                            (!state || c.state === state)
-                    )
-                    .map((c) => c.locality)
-                    .filter(Boolean)
-            )
+        const selectedCountryKey = toFilterKey(country);
+        const selectedStateKey = toFilterKey(state);
+        const selectedCityKey = toFilterKey(city);
+        return uniqueSortedOptions(
+            allCafes
+                .filter(
+                    (c) =>
+                        (!selectedCountryKey || toFilterKey(c.country) === selectedCountryKey) &&
+                        (!selectedStateKey || toFilterKey(c.state) === selectedStateKey) &&
+                        (!selectedCityKey || toFilterKey(c.city) === selectedCityKey)
+                )
+                .map((c) => c.locality)
         );
-        return ["All locations", ...list];
-    }, [allCafes, state, city]);
+    }, [allCafes, country, state, city]);
 
     const visibleCafes = useMemo(() => {
+        const filterCountryKey = toFilterKey(appliedFilters.country);
+        const filterStateKey = toFilterKey(appliedFilters.state);
+        const filterCityKey = toFilterKey(appliedFilters.city);
+        const filterLocalityKey = toFilterKey(appliedFilters.locality);
+
         const filtered = allCafes.filter((cafe) => {
             const matchesCountry =
-                !appliedFilters.country || cafe.country === appliedFilters.country;
+                !filterCountryKey || toFilterKey(cafe.country) === filterCountryKey;
             const matchesState =
-                !appliedFilters.state || cafe.state === appliedFilters.state;
+                !filterStateKey || toFilterKey(cafe.state) === filterStateKey;
             const matchesCity =
-                !appliedFilters.city || cafe.city === appliedFilters.city;
+                !filterCityKey || toFilterKey(cafe.city) === filterCityKey;
             const matchesLocality =
-                appliedFilters.locality === "All locations" ||
-                cafe.locality?.toLowerCase() === appliedFilters.locality.toLowerCase();
+                !filterLocalityKey || toFilterKey(cafe.locality) === filterLocalityKey;
 
             return matchesCountry && matchesState && matchesCity && matchesLocality;
         });
@@ -185,6 +216,12 @@ export default function OurCentresContent() {
 
         return filtered.sort((a, b) => a.distance - b.distance);
     }, [allCafes, appliedFilters, sortBy]);
+
+    const activeLocationLabel =
+        appliedFilters.locality ||
+        appliedFilters.city ||
+        appliedFilters.state ||
+        appliedFilters.country;
 
     function handleSearch(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -240,8 +277,14 @@ export default function OurCentresContent() {
                             <select
                                 id="tm-country"
                                 value={country}
-                                onChange={(event) => setCountry(event.target.value)}
+                                onChange={(event) => {
+                                    setCountry(event.target.value);
+                                    setState("");
+                                    setCity("");
+                                    setLocality("");
+                                }}
                             >
+                                <option value="">All Countries</option>
                                 {availableCountries.map((c) => (
                                     <option key={c} value={c}>
                                         {c}
@@ -259,22 +302,12 @@ export default function OurCentresContent() {
                                 id="tm-state"
                                 value={state}
                                 onChange={(event) => {
-                                    const nextState = event.target.value;
-                                    setState(nextState);
-                                    const cities = Array.from(
-                                        new Set(
-                                            allCafes
-                                                .filter((c) => c.state === nextState)
-                                                .map((c) => c.city)
-                                                .filter(Boolean)
-                                        )
-                                    );
-                                    if (cities.length > 0) {
-                                        setCity(cities[0]);
-                                    }
-                                    setLocality("All locations");
+                                    setState(event.target.value);
+                                    setCity("");
+                                    setLocality("");
                                 }}
                             >
+                                <option value="">All States</option>
                                 {availableStates.map((s) => (
                                     <option key={s} value={s}>
                                         {s}
@@ -293,9 +326,10 @@ export default function OurCentresContent() {
                                 value={city}
                                 onChange={(event) => {
                                     setCity(event.target.value);
-                                    setLocality("All locations");
+                                    setLocality("");
                                 }}
                             >
+                                <option value="">All Cities</option>
                                 {availableCities.map((c) => (
                                     <option key={c} value={c}>
                                         {c}
@@ -314,6 +348,7 @@ export default function OurCentresContent() {
                                 value={locality}
                                 onChange={(event) => setLocality(event.target.value)}
                             >
+                                <option value="">All Locations</option>
                                 {availableLocalities.map((item) => (
                                     <option key={item} value={item}>
                                         {item}
@@ -335,7 +370,8 @@ export default function OurCentresContent() {
                             <span className="tm-section-label">EXPLORE NEAR YOU</span>
                             <h2>
                                 {visibleCafes.length} TeaMax{" "}
-                                {visibleCafes.length === 1 ? "Cafe" : "Cafes"} in {appliedFilters.city}
+                                {visibleCafes.length === 1 ? "Cafe" : "Cafes"}
+                                {activeLocationLabel ? ` in ${activeLocationLabel}` : ""}
                             </h2>
                             <p>Find your favourite spot for tea, coffee and good food.</p>
                         </div>
@@ -437,15 +473,15 @@ export default function OurCentresContent() {
                                 className="tm-button tm-view-button"
                                 type="button"
                                 onClick={() => {
-                                    setCountry("India");
-                                    setState("Telangana");
-                                    setCity("Hyderabad");
-                                    setLocality("All locations");
+                                    setCountry("");
+                                    setState("");
+                                    setCity("");
+                                    setLocality("");
                                     setAppliedFilters({
-                                        country: "India",
-                                        state: "Telangana",
-                                        city: "Hyderabad",
-                                        locality: "All locations",
+                                        country: "",
+                                        state: "",
+                                        city: "",
+                                        locality: "",
                                     });
                                 }}
                             >

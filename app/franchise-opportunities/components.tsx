@@ -74,6 +74,47 @@ type Props = {
     initialOpportunities?: DynamicFranchiseOpportunity[];
 };
 
+function normalizeText(value?: string | null): string {
+    return typeof value === "string" ? value.trim().replace(/\s+/g, " ") : "";
+}
+
+function toFilterKey(value?: string | null): string {
+    return normalizeText(value).toLowerCase();
+}
+
+function countCapitalizedWords(value: string): number {
+    return value
+        .split(" ")
+        .filter((word) => word.length > 0 && word[0] === word[0].toUpperCase() && word[0] !== word[0].toLowerCase())
+        .length;
+}
+
+function formatDisplayLabel(value: string): string {
+    return value
+        .split(" ")
+        .map((word) =>
+            word.length > 0 && word === word.toLowerCase()
+                ? word[0].toUpperCase() + word.slice(1)
+                : word
+        )
+        .join(" ");
+}
+
+function uniqueSortedOptions(values: Array<string | undefined | null>): string[] {
+    const map = new Map<string, string>();
+    for (const raw of values) {
+        const clean = normalizeText(raw);
+        if (!clean) continue;
+        const formatted = formatDisplayLabel(clean);
+        const key = formatted.toLowerCase();
+        const existing = map.get(key);
+        if (!existing || countCapitalizedWords(formatted) > countCapitalizedWords(existing)) {
+            map.set(key, formatted);
+        }
+    }
+    return Array.from(map.values()).sort((a, b) => a.localeCompare(b));
+}
+
 export default function OurFranchiseOpportunitiesContent({ initialOpportunities }: Props = {}) {
     const [opportunities, setOpportunities] = useState<DynamicFranchiseOpportunity[]>(
         initialOpportunities && initialOpportunities.length > 0
@@ -84,58 +125,71 @@ export default function OurFranchiseOpportunitiesContent({ initialOpportunities 
     useEffect(() => {
         getFranchiseOpportunities('active').then((data) => {
             if (data && data.length > 0) {
-                setOpportunities(data);
+                setOpportunities(
+                    data.map((item) => ({
+                        ...item,
+                        slug: typeof item.slug === "string" ? item.slug.trim() : "",
+                        country: normalizeText(item.country) || "India",
+                        state: normalizeText(item.state),
+                        city: normalizeText(item.city),
+                    }))
+                );
             }
         });
     }, []);
 
-    const [country, setCountry] = useState("India");
-    const [state, setState] = useState("Telangana");
-    const [city, setCity] = useState("Hyderabad");
+    const [country, setCountry] = useState("");
+    const [state, setState] = useState("");
+    const [city, setCity] = useState("");
     const [appliedFilters, setAppliedFilters] = useState({
-        country: "India",
-        state: "Telangana",
-        city: "Hyderabad",
+        country: "",
+        state: "",
+        city: "",
     });
 
     const availableCountries = useMemo(
-        () => [...new Set(opportunities.map((item) => item.country).filter(Boolean))],
+        () => uniqueSortedOptions(opportunities.map((item) => item.country)),
         [opportunities]
     );
 
     const availableStates = useMemo(() => {
-        const states = opportunities
-            .filter((item) => !country || item.country === country)
-            .map((item) => item.state)
-            .filter(Boolean);
-        return [...new Set(states)];
+        const selectedCountryKey = toFilterKey(country);
+        return uniqueSortedOptions(
+            opportunities
+                .filter((item) => !selectedCountryKey || toFilterKey(item.country) === selectedCountryKey)
+                .map((item) => item.state)
+        );
     }, [opportunities, country]);
 
     const availableCities = useMemo(() => {
-        const cities = opportunities
-            .filter(
-                (item) =>
-                    (!country || item.country === country) &&
-                    (!state || item.state === state)
-            )
-            .map((item) => item.city)
-            .filter(Boolean);
-        return [...new Set(cities)];
+        const selectedCountryKey = toFilterKey(country);
+        const selectedStateKey = toFilterKey(state);
+        return uniqueSortedOptions(
+            opportunities
+                .filter(
+                    (item) =>
+                        (!selectedCountryKey || toFilterKey(item.country) === selectedCountryKey) &&
+                        (!selectedStateKey || toFilterKey(item.state) === selectedStateKey)
+                )
+                .map((item) => item.city)
+        );
     }, [opportunities, country, state]);
 
-    const visibleOpportunities = useMemo(
-        () =>
-            opportunities.filter(
-                (item) =>
-                    (!appliedFilters.country ||
-                        item.country === appliedFilters.country) &&
-                    (!appliedFilters.state ||
-                        item.state === appliedFilters.state) &&
-                    (!appliedFilters.city ||
-                        item.city === appliedFilters.city)
-            ),
-        [opportunities, appliedFilters]
-    );
+    const visibleOpportunities = useMemo(() => {
+        const filterCountryKey = toFilterKey(appliedFilters.country);
+        const filterStateKey = toFilterKey(appliedFilters.state);
+        const filterCityKey = toFilterKey(appliedFilters.city);
+
+        return opportunities.filter(
+            (item) =>
+                (!filterCountryKey || toFilterKey(item.country) === filterCountryKey) &&
+                (!filterStateKey || toFilterKey(item.state) === filterStateKey) &&
+                (!filterCityKey || toFilterKey(item.city) === filterCityKey)
+        );
+    }, [opportunities, appliedFilters]);
+
+    const activeLocationLabel =
+        appliedFilters.city || appliedFilters.state || appliedFilters.country;
 
     function handleSearch(event: React.FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -143,14 +197,13 @@ export default function OurFranchiseOpportunitiesContent({ initialOpportunities 
     }
 
     function resetFilters() {
-        const first = opportunities[0] || defaultFranchiseOpportunities[0];
-        setCountry(first.country || "India");
-        setState(first.state || "Telangana");
-        setCity(first.city || "Hyderabad");
+        setCountry("");
+        setState("");
+        setCity("");
         setAppliedFilters({
-            country: first.country || "India",
-            state: first.state || "Telangana",
-            city: first.city || "Hyderabad",
+            country: "",
+            state: "",
+            city: "",
         });
     }
 
@@ -201,25 +254,12 @@ export default function OurFranchiseOpportunitiesContent({ initialOpportunities 
                                 id="tm-country"
                                 value={country}
                                 onChange={(event) => {
-                                    const nextCountry = event.target.value;
-
-                                    const nextState =
-                                        opportunities.find(
-                                            (item) => item.country === nextCountry
-                                        )?.state || "";
-
-                                    const nextCity =
-                                        opportunities.find(
-                                            (item) =>
-                                                item.country === nextCountry &&
-                                                item.state === nextState
-                                        )?.city || "";
-
-                                    setCountry(nextCountry);
-                                    setState(nextState);
-                                    setCity(nextCity);
+                                    setCountry(event.target.value);
+                                    setState("");
+                                    setCity("");
                                 }}
                             >
+                                <option value="">All Countries</option>
                                 {availableCountries.map((item) => (
                                     <option key={item} value={item}>
                                         {item}
@@ -237,17 +277,11 @@ export default function OurFranchiseOpportunitiesContent({ initialOpportunities 
                                 id="tm-state"
                                 value={state}
                                 onChange={(event) => {
-                                    const nextState = event.target.value;
-                                    const nextCity =
-                                        opportunities.find(
-                                            (item) =>
-                                                item.country === country &&
-                                                item.state === nextState
-                                        )?.city || "";
-                                    setState(nextState);
-                                    setCity(nextCity);
+                                    setState(event.target.value);
+                                    setCity("");
                                 }}
                             >
+                                <option value="">All States</option>
                                 {availableStates.map((item) => (
                                     <option key={item} value={item}>
                                         {item}
@@ -266,6 +300,7 @@ export default function OurFranchiseOpportunitiesContent({ initialOpportunities 
                                 value={city}
                                 onChange={(event) => setCity(event.target.value)}
                             >
+                                <option value="">All Cities</option>
                                 {availableCities.map((item) => (
                                     <option key={item} value={item}>
                                         {item}
@@ -291,8 +326,8 @@ export default function OurFranchiseOpportunitiesContent({ initialOpportunities 
                                 {visibleOpportunities.length} TeaMax{" "}
                                 {visibleOpportunities.length === 1
                                     ? "Opportunity"
-                                    : "Opportunities"}{" "}
-                                in {appliedFilters.city}
+                                    : "Opportunities"}
+                                {activeLocationLabel ? ` in ${activeLocationLabel}` : ""}
                             </h2>
                             <p>
                                 Find the right location to start your TeaMax franchise.
@@ -336,7 +371,7 @@ export default function OurFranchiseOpportunitiesContent({ initialOpportunities 
                                         <div className="tm-cafe-actions ">
                                             <Link
                                                 className="tm-button tm-view-button view2"
-                                                href={`/franchise/${item.slug}`}
+                                                href={`/franchise/${String(item.slug || "").trim()}`}
                                             >
                                                 View Opportunity <ArrowRight size={17} />
                                             </Link>
@@ -355,7 +390,7 @@ export default function OurFranchiseOpportunitiesContent({ initialOpportunities 
                                 type="button"
                                 onClick={resetFilters}
                             >
-                                Show opportunities <ArrowRight size={17} />
+                                Show all opportunities <ArrowRight size={17} />
                             </button>
                         </div>
                     )}
