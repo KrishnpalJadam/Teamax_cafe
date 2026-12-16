@@ -63,8 +63,10 @@ export function Header({ active }: { active?: string }) {
           <img
             className="brand-max"
             width={200}
+            height={37}
             src="/images/logomain.avif"
             alt="TeaMax"
+            decoding="async"
           />
         </Link>
 
@@ -139,6 +141,10 @@ export function Footer() {
           >
             <img
               src="/images/logo4.png"
+              width={200}
+              height={37}
+              loading="lazy"
+              decoding="async"
               alt="TeaMax Cafe"
             />
           </Link>
@@ -165,6 +171,7 @@ export function Footer() {
           <div className="tm-footer-links">
             <Link href="/">Home</Link>
             <Link href="/about-us/">Our Story</Link>
+            <Link href="/our-team/">Our Team</Link>
             <Link href="/menu/">Menu</Link>
             <Link href="/locations/">Cafes</Link>
             <Link href="/cafe-franchise-india/#apply">Franchise</Link>

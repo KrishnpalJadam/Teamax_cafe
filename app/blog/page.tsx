@@ -18,7 +18,7 @@ export default function BlogRedirectPage() {
     <div style={{ textAlign: "center", padding: "120px 20px", fontFamily: "sans-serif" }}>
       <p style={{ fontSize: "18px", color: "#2b3b38" }}>
         Redirecting to{" "}
-        <a href="/post" style={{ color: "#127252", fontWeight: "bold" }}>
+        <a href="/post/" style={{ color: "#127252", fontWeight: "bold" }}>
           TeaMax Blog (/post)
         </a>
         ...

@@ -18,7 +18,7 @@ export default function FranchiseOpportunitiesRedirectPage() {
         <div style={{ textAlign: "center", padding: "120px 20px", fontFamily: "sans-serif" }}>
             <p style={{ fontSize: "18px", color: "#2b3b38" }}>
                 Redirecting to{" "}
-                <a href="/franchise" style={{ color: "#127252", fontWeight: "bold" }}>
+                <a href="/franchise/" style={{ color: "#127252", fontWeight: "bold" }}>
                     Franchise Opportunities (/franchise)
                 </a>
                 ...

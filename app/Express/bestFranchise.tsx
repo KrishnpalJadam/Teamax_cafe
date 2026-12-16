@@ -500,6 +500,8 @@ export function bestFranchise({ active = "/best-tea-franchise-india" }: { active
                                     className="tm-fc-hero-img"
                                     width="500"
                                     height="500"
+                                    fetchPriority="high"
+                                    decoding="async"
                                 />
                             </div>
                         </div>

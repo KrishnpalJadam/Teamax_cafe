@@ -223,7 +223,8 @@ export default function MenuPage() {
                 alt="TeaMax style takeaway cup with fresh tea leaves"
                 width={1200}
                 height={656}
-              // priority
+                fetchPriority="high"
+                decoding="async"
               />
 
               <div

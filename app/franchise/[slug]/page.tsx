@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound, permanentRedirect } from "next/navigation";
 import { Header, Footer, JsonLd } from "../../components";
 import { FranchiseOpportunityDetails } from "../../franchise-opportunities/[slug]/components";
 import { getFranchiseOpportunities, getFranchiseOpportunityBySlug } from "../../lib/api";
@@ -72,7 +73,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     const { slug } = await params;
     const item = await getFranchiseOpportunityBySlug(slug);
     const { title, description, keywords } = buildOpportunitySeo(item, slug);
-    const pageUrl = `${siteUrl}/franchise/${encodeURIComponent(slug.trim())}/`;
+    const canonicalSlug = (item?.slug || slug).trim();
+    const pageUrl = `${siteUrl}/franchise/${encodeURIComponent(canonicalSlug)}/`;
     const ogImage =
         typeof item?.primaryImage === "string" && item.primaryImage.trim()
             ? item.primaryImage.trim()
@@ -83,10 +85,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
         description,
         keywords,
         robots: {
-            index: true,
+            index: Boolean(item),
             follow: true,
             googleBot: {
-                index: true,
+                index: Boolean(item),
                 follow: true,
                 "max-image-preview": "large",
                 "max-snippet": -1,
@@ -109,6 +111,26 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function FranchiseOpportunitySlugPage({ params }: PageProps) {
     const { slug } = await params;
     const opportunity = await getFranchiseOpportunityBySlug(slug);
+
+    if (!opportunity) {
+        const activeList = await getFranchiseOpportunities("active").catch(() => []);
+        if (Array.isArray(activeList) && activeList.length > 0) {
+            const caseMatch = activeList.find(
+                (entry) =>
+                    typeof entry?.slug === "string" &&
+                    entry.slug.trim().toLowerCase() === slug.trim().toLowerCase()
+            );
+            if (caseMatch?.slug) {
+                permanentRedirect(`/franchise/${encodeURIComponent(caseMatch.slug.trim())}/`);
+            }
+            notFound();
+        }
+    }
+
+    if (opportunity?.slug && opportunity.slug.trim() !== slug) {
+        permanentRedirect(`/franchise/${encodeURIComponent(opportunity.slug.trim())}/`);
+    }
+
     const { formattedCity, title, description } = buildOpportunitySeo(opportunity, slug);
 
     const fallbackOpportunity = {

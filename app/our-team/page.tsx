@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { JsonLd } from "../components";
+import { Header, Footer, JsonLd } from "../components";
 import OurTeamContent from "./OurTeamContent";
 
 export const dynamic = "force-static";
@@ -61,7 +61,11 @@ export default function OurTeamPage() {
 
     return (
         <>
-            <OurTeamContent headingAs="h1" />
+            <Header active="/about-us" />
+            <main className="tm-page tm-page2">
+                <OurTeamContent headingAs="h1" />
+            </main>
+            <Footer />
             <JsonLd data={teamSchema} />
         </>
     );

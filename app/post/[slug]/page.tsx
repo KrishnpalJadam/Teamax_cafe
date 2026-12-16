@@ -100,16 +100,30 @@ function normalizeInternalLinksInHtml(html: string): string {
 
       // Map legacy paths to canonical destinations
       pathname = pathname
+        .replace(/^\/home(\/|$)/i, "/")
         .replace(/^\/blog(\/|$)/i, "/post$1")
         .replace(/^\/ourcentres(\/|$)/i, "/locations$1")
+        .replace(/^\/stores(\/|$)/i, "/locations$1")
+        .replace(/^\/Express(\/|$)/i, "/best-tea-franchise-india$1")
         .replace(/^\/franchise-opportunities(\/|$)/i, "/franchise$1");
+
+      // Convert legacy /locations/stores/?slug=xxx links to /locations/stores/xxx/
+      let finalQuery = query;
+      if (/^\/locations\/stores\/?$/i.test(pathname) && query) {
+        const params = new URLSearchParams(query.replace(/^\?/, ""));
+        const storeSlug = (params.get("slug") || params.get("id") || "").trim();
+        if (storeSlug) {
+          pathname = `/locations/stores/${encodeURIComponent(storeSlug)}/`;
+          finalQuery = "";
+        }
+      }
 
       // Add trailing slash for non-file routes
       if (pathname && pathname !== "/" && !pathname.endsWith("/") && !/\.\w+$/.test(pathname)) {
         pathname = `${pathname}/`;
       }
 
-      const normalized = `${isAbsolute ? siteUrl : ""}${pathname}${query}${hash}`;
+      const normalized = `${isAbsolute ? siteUrl : ""}${pathname}${finalQuery}${hash}`;
       return `href=${quote}${normalized}${quote}`;
     }
   );

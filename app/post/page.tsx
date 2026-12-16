@@ -182,6 +182,8 @@ export default async function BlogIndexPage() {
                 alt="TeaMax Café Interior Experience"
                 width={600}
                 height={450}
+                fetchPriority="high"
+                decoding="async"
                 style={{ width: "100%", height: "auto", display: "block" }}
               />
 
@@ -195,6 +197,66 @@ export default async function BlogIndexPage() {
       {/* Main Blog Client Component */}
       <main id="top" >
         <BlogClient initialPosts={posts} />
+
+        {/* Server-rendered archive index so all published articles have crawlable internal links */}
+        {posts.length > 12 && (
+          <section
+            aria-labelledby="all-articles-index-heading"
+            style={{
+              maxWidth: "1240px",
+              margin: "0 auto 64px",
+              padding: "0 20px",
+            }}
+          >
+            <details
+              style={{
+                background: "var(--tm-cream-card, #fffaf0)",
+                border: "1px solid var(--tm-teal-border, rgba(16, 75, 70, 0.14))",
+                borderRadius: "16px",
+                padding: "20px 24px",
+              }}
+            >
+              <summary
+                id="all-articles-index-heading"
+                style={{
+                  cursor: "pointer",
+                  fontWeight: 600,
+                  fontSize: "16px",
+                  color: "var(--tm-teal, #0f4c46)",
+                  listStylePosition: "inside",
+                }}
+              >
+                Browse All {posts.length} TeaMax Articles &amp; Franchise Guides
+              </summary>
+              <ul
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))",
+                  gap: "10px 24px",
+                  marginTop: "18px",
+                  paddingLeft: "18px",
+                  fontSize: "14px",
+                  lineHeight: 1.5,
+                }}
+              >
+                {posts.map((post) => (
+                  <li key={post.slug}>
+                    <Link
+                      href={`/post/${encodeURIComponent(post.slug)}/`}
+                      style={{
+                        color: "var(--tm-teal, #0f4c46)",
+                        textDecoration: "underline",
+                        textUnderlineOffset: "3px",
+                      }}
+                    >
+                      {post.title}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          </section>
+        )}
       </main>
 
       <Footer />

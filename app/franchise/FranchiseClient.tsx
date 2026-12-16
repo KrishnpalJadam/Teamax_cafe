@@ -500,6 +500,8 @@ export function FranchiseClient({ active = "/cafe-franchise-india" }: { active?:
                   className="tm-fc-hero-img"
                   width="500"
                   height="500"
+                  fetchPriority="high"
+                  decoding="async"
                 />
               </div>
             </div>

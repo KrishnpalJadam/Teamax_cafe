@@ -18,7 +18,7 @@ export default function OurCentresRedirectPage() {
         <div style={{ textAlign: "center", padding: "120px 20px", fontFamily: "sans-serif" }}>
             <p style={{ fontSize: "18px", color: "#2b3b38" }}>
                 Redirecting to{" "}
-                <a href="/locations" style={{ color: "#127252", fontWeight: "bold" }}>
+                <a href="/locations/" style={{ color: "#127252", fontWeight: "bold" }}>
                     TeaMax Locations (/locations)
                 </a>
                 ...

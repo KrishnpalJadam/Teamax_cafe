@@ -1,62 +1,28 @@
-import type { Metadata } from "next";
-import { Suspense } from "react";
-import "../../ourcentres/stores/components.css";
-import {
-    StoreHero,
-    StoreFeatures,
-    StorePromos,
-    StoreSections,
-    StoreDataProvider,
-} from "../../ourcentres/stores/components";
-import { Footer, Header } from "../../components";
+import { permanentRedirect } from "next/navigation";
 
-export const dynamic = "force-static";
+export const dynamic = "force-dynamic";
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.teamaxcafe.in";
+type SearchParams = Promise<{
+    slug?: string | string[];
+    id?: string | string[];
+}>;
 
-export const metadata: Metadata = {
-    title: "TeaMax Cafe Outlets | Find Cafe Timings, Menu & Location",
-    description:
-        "Explore TeaMax Cafe outlets across India. Check café locations, opening hours, exclusive offers, facilities and menu offerings.",
-    alternates: {
-        canonical: `${siteUrl}/locations/stores/`,
-    },
-    openGraph: {
-        title: "TeaMax Cafe Outlets | Find Cafe Timings, Menu & Location",
-        description: "Your neighborhood spot for good tea and good food.",
-        url: `${siteUrl}/locations/stores/`,
-        type: "website",
-        images: [
-            {
-                url: "/images/cafe-interior.jpg",
-                width: 1080,
-                height: 864,
-                alt: "TeaMax Cafe Outlet",
-            },
-        ],
-    },
-    robots: {
-        index: false,
-        follow: true,
-    },
-};
+export default async function StorePage({
+    searchParams,
+}: {
+    searchParams: SearchParams;
+}) {
+    const params = await searchParams;
+    const rawSlug = Array.isArray(params?.slug)
+        ? params.slug[0]
+        : params?.slug;
+    const rawId = Array.isArray(params?.id) ? params.id[0] : params?.id;
+    const target = (rawSlug || rawId || "").trim().replace(/^\/+|\/+$/g, "");
 
-export default function StorePage() {
-    return (
-        <div className="tm-page">
-            <Header active="/locations" />
-            <Suspense fallback={<div style={{ minHeight: "60vh" }} />}>
-                <StoreDataProvider>
-                    <main className="tm-container tm-main">
-                        <StoreHero />
-                        <StoreFeatures />
-                        <StorePromos />
-                        <StoreSections />
-                    </main>
-                </StoreDataProvider>
-            </Suspense>
-            <Footer />
-        </div>
-    );
+    if (target) {
+        permanentRedirect(`/locations/stores/${encodeURIComponent(target)}/`);
+    }
+
+    permanentRedirect("/locations/");
 }
 

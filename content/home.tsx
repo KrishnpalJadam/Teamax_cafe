@@ -73,6 +73,7 @@ export default function Home() {
           width={1536}
           height={1024}
           priority
+          fetchPriority="high"
           unoptimized
           alt="Tea, burger and fries at TeaMax"
         />
