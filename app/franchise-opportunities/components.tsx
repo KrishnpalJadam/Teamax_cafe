@@ -115,25 +115,27 @@ function uniqueSortedOptions(values: Array<string | undefined | null>): string[]
     return Array.from(map.values()).sort((a, b) => a.localeCompare(b));
 }
 
+function normalizeOpportunityList(list: DynamicFranchiseOpportunity[]): DynamicFranchiseOpportunity[] {
+    return list.map((item) => ({
+        ...item,
+        slug: typeof item.slug === "string" ? item.slug.trim() : "",
+        country: normalizeText(item.country) || "India",
+        state: normalizeText(item.state),
+        city: normalizeText(item.city),
+    }));
+}
+
 export default function OurFranchiseOpportunitiesContent({ initialOpportunities }: Props = {}) {
-    const [opportunities, setOpportunities] = useState<DynamicFranchiseOpportunity[]>(
+    const [opportunities, setOpportunities] = useState<DynamicFranchiseOpportunity[]>(() =>
         initialOpportunities && initialOpportunities.length > 0
-            ? initialOpportunities
+            ? normalizeOpportunityList(initialOpportunities)
             : defaultFranchiseOpportunities
     );
 
     useEffect(() => {
         getFranchiseOpportunities('active').then((data) => {
             if (data && data.length > 0) {
-                setOpportunities(
-                    data.map((item) => ({
-                        ...item,
-                        slug: typeof item.slug === "string" ? item.slug.trim() : "",
-                        country: normalizeText(item.country) || "India",
-                        state: normalizeText(item.state),
-                        city: normalizeText(item.city),
-                    }))
-                );
+                setOpportunities(normalizeOpportunityList(data));
             }
         });
     }, []);
@@ -371,7 +373,7 @@ export default function OurFranchiseOpportunitiesContent({ initialOpportunities 
                                         <div className="tm-cafe-actions ">
                                             <Link
                                                 className="tm-button tm-view-button view2"
-                                                href={`/franchise/${String(item.slug || "").trim()}`}
+                                                href={`/franchise/${String(item.slug || "").trim()}/`}
                                             >
                                                 View Opportunity <ArrowRight size={17} />
                                             </Link>
@@ -406,7 +408,7 @@ export default function OurFranchiseOpportunitiesContent({ initialOpportunities 
                         <p>Explore an opportunity and take the next step.</p>
                     </div>
                     <Link
-                        href="/locations"
+                        href="/locations/"
                         className="tm-button tm-cta-button"
                     >
                         Explore Locations <ArrowRight size={18} />

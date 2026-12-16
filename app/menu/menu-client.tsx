@@ -83,7 +83,7 @@ export const getCategoryIcon = (iconOrId?: string) => {
 };
 
 const categoryImages: Record<string, string> = {
-  tea: "/images/chai.webp",
+  tea: "/images/herbal-tea.webp",
   coffee: "/images/coffee.webp",
   burgers: "/images/hero-cafe.jpg",
   snacks: "/images/cafe-interior.jpg",
@@ -141,7 +141,7 @@ const mockupItems: MenuItem[] = [
     isPopular: true,
     badge: "Popular",
     price: 20,
-    image: "/images/chai.webp",
+    image: "/images/herbal-tea.webp",
   },
   {
     id: "classic-coffee",
@@ -287,7 +287,7 @@ export function MenuClient({
               name: c.name,
               description: c.description || "",
               count: c._count?.menuItems || 0,
-              image: c.image || "/images/chai.webp",
+              image: c.image || "/images/herbal-tea.webp",
               icon: c.slug || c.icon || c.name.toLowerCase(),
             }))
           );
@@ -620,7 +620,7 @@ export function MenuClient({
                     categoryImages[
                     item.categoryId
                     ] ||
-                    "/images/chai.webp";
+                    "/images/herbal-tea.webp";
 
                   return (
                     <article
@@ -772,7 +772,7 @@ export function MenuClient({
 
             <p>  A perfect blend of spices, served with
               love to make your day better.</p>
-            <Link href="/cafe-franchise-india#apply" className="cafe-action">Get Franchise Details <ArrowRight size={17} /></Link>
+            <Link href="/cafe-franchise-india/#apply" className="cafe-action">Get Franchise Details <ArrowRight size={17} /></Link>
           </div>
           <div className="contact-script">Chai<br /><span>People</span><br />Good<br /><span>Stories</span></div>
         </div>

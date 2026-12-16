@@ -549,7 +549,7 @@ export function StoreHero() {
             <div className="detailscentres-breadcrumbs">
                 <a href="/">Home</a>
                 <ChevronRight />
-                <a href="/locations">Our Centres</a>
+                <a href="/locations/">Our Centres</a>
                 <ChevronRight />
                 <span>{state}</span>
                 <ChevronRight />
@@ -664,7 +664,7 @@ export function StoreHero() {
                             <MessageCircle />WhatsApp
                         </a>
 
-                        <a className="detailscentres-btn detailscentres-btn-primary" href="/menu">
+                        <a className="detailscentres-btn detailscentres-btn-primary" href="/menu/">
                             <Utensils />View Menu
                         </a>
                     </div>
@@ -755,7 +755,7 @@ export function StorePromos() {
 
                 <h2>{currentOffer.title || "Buy 2 Chai\nGet 1 Free"}</h2>
 
-                <a className="detailscentres-btn detailscentres-btn-yellow" href="/offers">
+                <a className="detailscentres-btn detailscentres-btn-yellow" href="/offers/">
                     Explore Offers <ArrowRight size={15} />
                 </a>
 
@@ -1033,7 +1033,7 @@ export function StoreSections() {
                         <h2>Popular at TeaMax</h2>
                     </div>
 
-                    <a className="detailscentres-section-link" href="/menu">
+                    <a className="detailscentres-section-link" href="/menu/">
                         View Full Menu <ArrowRight size={16} />
                     </a>
                 </div>
@@ -1043,8 +1043,8 @@ export function StoreSections() {
                         <a
                             href={
                                 item.slug
-                                    ? `/menu?category=${encodeURIComponent(item.slug)}`
-                                    : "/menu"
+                                    ? `/menu/?category=${encodeURIComponent(item.slug)}`
+                                    : "/menu/"
                             }
                             className="detailscentres-category-card"
                             key={item.id || item.slug || item.name}
@@ -1307,7 +1307,7 @@ export function StoreSections() {
                         <span className="detailscentres-eyebrow">MADE FOR YOUR BREAK</span>
                         <h2>Offers worth sharing</h2>
                     </div>
-                    <a className="detailscentres-section-link" href="/offers">
+                    <a className="detailscentres-section-link" href="/offers/">
                         Explore Offers <ArrowRight size={16} />
                     </a>
                 </div>
@@ -1322,7 +1322,7 @@ export function StoreSections() {
                             <span>{activeOffer.promoCode || "CHAI TIME"}</span>
                             <h3>{activeOffer.title}</h3>
                             <p>{activeOffer.shortDescription || activeOffer.detailedDescription}</p>
-                            <a href="/menu">
+                            <a href="/menu/">
                                 Explore offer <ArrowRight size={14} />
                             </a>
                         </div>

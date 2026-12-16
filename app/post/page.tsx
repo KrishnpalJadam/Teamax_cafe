@@ -28,7 +28,7 @@ export const metadata: Metadata = {
     title: "Cafe Business Tips, Franchise Guides & Chai | TeaMax Blog",
     description:
       "Explore TeaMax Cafe's blog for franchise guides, cafe business tips, chai stories and brand updates. Find practical ideas for your cafe journey.",
-    url: `${siteUrl}/post`,
+    url: `${siteUrl}/post/`,
     type: "website",
     images: [{ url: "/images/cafe-interior.jpg", width: 1080, height: 864, alt: "TeaMax Stories from the Brew" }],
   },
@@ -89,7 +89,7 @@ export default async function BlogIndexPage() {
           content: {
             intro: (b.excerpt || "").replace(/<[^>]+>/g, ""),
             keyTakeaway: "",
-            rawHtml: b.content || "",
+            rawHtml: "",
             sections: [],
             conclusion: "",
           },
@@ -112,22 +112,22 @@ export default async function BlogIndexPage() {
     "@graph": [
       {
         "@type": "Blog",
-        "@id": `${siteUrl}/post#blog`,
+        "@id": `${siteUrl}/post/#blog`,
         name: "TeaMax Stories from the Brew",
-        url: `${siteUrl}/post`,
+        url: `${siteUrl}/post/`,
         description: "Official publication of TeaMax Café covering franchise guides, beverage craft, and F&B business in India.",
         publisher: {
           "@type": "Organization",
           name: "TeaMax Café",
-          url: siteUrl,
-          logo: `${siteUrl}/images/logo.webp`,
+          url: `${siteUrl}/`,
+          logo: `${siteUrl}/images/logo4.png`,
         },
         blogPost: posts.map((post) => ({
           "@type": "BlogPosting",
-          "@id": `${siteUrl}/post/${post.slug}#article`,
+          "@id": `${siteUrl}/post/${encodeURIComponent(post.slug)}/#article`,
           headline: post.title,
           description: post.excerpt,
-          url: `${siteUrl}/post/${post.slug}`,
+          url: `${siteUrl}/post/${encodeURIComponent(post.slug)}/`,
           datePublished: post.isoDate,
           author: {
             "@type": "Organization",
@@ -138,8 +138,8 @@ export default async function BlogIndexPage() {
       {
         "@type": "BreadcrumbList",
         itemListElement: [
-          { "@type": "ListItem", position: 1, name: "Home", item: siteUrl },
-          { "@type": "ListItem", position: 2, name: "Blog", item: `${siteUrl}/post` },
+          { "@type": "ListItem", position: 1, name: "Home", item: `${siteUrl}/` },
+          { "@type": "ListItem", position: 2, name: "Blog", item: `${siteUrl}/post/` },
         ],
       },
     ],
@@ -164,7 +164,7 @@ export default async function BlogIndexPage() {
               </p>
 
               <div className="tm-hero-actions-wrap">
-                <Link href="/cafe-franchise-india" className="tm-btn tm-btn-yellow">
+                <Link href="/cafe-franchise-india/" className="tm-btn tm-btn-yellow">
                   Enquire for Franchise
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                     <path d="M5 12h14"></path>

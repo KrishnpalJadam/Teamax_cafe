@@ -26,6 +26,18 @@ export const metadata: Metadata = {
         description: "Your neighborhood spot for good tea and good food.",
         url: `${siteUrl}/locations/stores/`,
         type: "website",
+        images: [
+            {
+                url: "/images/cafe-interior.jpg",
+                width: 1080,
+                height: 864,
+                alt: "TeaMax Cafe Outlet",
+            },
+        ],
+    },
+    robots: {
+        index: false,
+        follow: true,
     },
 };
 

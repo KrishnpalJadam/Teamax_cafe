@@ -122,7 +122,7 @@ export default function HomeBlogSection() {
 
           {/* Desktop View All */}
           <Link
-            href="/post"
+            href="/post/"
             className="tm-home-blog-view-all"
           >
             View all stories
@@ -150,7 +150,7 @@ export default function HomeBlogSection() {
           {posts.map((post) => (
             <Link
               key={post.id}
-              href={`/post/${post.slug}`}
+              href={`/post/${String(post.slug || "").trim().replace(/^\/+|\/+$/g, "")}/`}
               className="tm-home-blog-card"
             >
               <div className="tm-home-blog-content">
@@ -207,7 +207,7 @@ export default function HomeBlogSection() {
         ================================= */}
         <div className="tm-home-blog-mobile-action">
           <Link
-            href="/post"
+            href="/post/"
             className="tm-home-blog-view-all"
           >
             View all stories

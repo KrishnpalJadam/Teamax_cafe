@@ -19,36 +19,38 @@ import FranchiseBookingButton from "./stores/FranchiseBookingButton";
 export function Header({ active }: { active?: string }) {
   const nav = [
     ["/", "Home"],
-    ["/about-us", "Our Story"],
-    ["/menu", "Menu"],
-    ["/cafe-franchise-india", "Franchise"],
-    ["/reviews", "Reviews"],
-    ["/post", "Blog"],
-    ["/offers", "Offers"],
+    ["/about-us/", "Our Story"],
+    ["/menu/", "Menu"],
+    ["/cafe-franchise-india/", "Franchise"],
+    ["/reviews/", "Reviews"],
+    ["/post/", "Blog"],
+    ["/offers/", "Offers"],
   ] as const;
 
   const isItemActive = (href: string) => {
     if (!active) return false;
-    if (active === href) return true;
+    const normActive = active === "/" ? "/" : active.replace(/\/+$/, "");
+    const normHref = href === "/" ? "/" : href.replace(/\/+$/, "");
+    if (normActive === normHref) return true;
     if (
-      href === "/cafe-franchise-india" &&
-      (active === "/cafe-franchise-india" ||
-        active === "/franchise" ||
-        active === "/best-tea-franchise-india" ||
-        active.startsWith("/franchise"))
+      normHref === "/cafe-franchise-india" &&
+      (normActive === "/cafe-franchise-india" ||
+        normActive === "/franchise" ||
+        normActive === "/best-tea-franchise-india" ||
+        normActive.startsWith("/franchise"))
     ) {
       return true;
     }
     if (
-      href === "/post" &&
-      (active === "/post" ||
-        active === "/blog" ||
-        active.startsWith("/post") ||
-        active.startsWith("/blog"))
+      normHref === "/post" &&
+      (normActive === "/post" ||
+        normActive === "/blog" ||
+        normActive.startsWith("/post") ||
+        normActive.startsWith("/blog"))
     ) {
       return true;
     }
-    if (href === "/offers" && (active === "/offers" || active.startsWith("/offers"))) {
+    if (normHref === "/offers" && (normActive === "/offers" || normActive.startsWith("/offers"))) {
       return true;
     }
     return false;
@@ -84,7 +86,7 @@ export function Header({ active }: { active?: string }) {
 
         <div className="header-action">
           <Link
-            href="/cafe-franchise-india#apply"
+            href="/cafe-franchise-india/#apply"
             className="cafe-action"
           >
             Apply for Franchise <ArrowRight size={17} />
@@ -104,7 +106,7 @@ export function Header({ active }: { active?: string }) {
             ))}
 
             <Link
-              href="/cafe-franchise-india#apply"
+              href="/cafe-franchise-india/#apply"
               className="cafe-action"
             >
               Apply for Franchise <ArrowRight size={17} />
@@ -162,11 +164,11 @@ export function Footer() {
 
           <div className="tm-footer-links">
             <Link href="/">Home</Link>
-            <Link href="/about-us">Our Story</Link>
-            <Link href="/menu">Menu</Link>
-            <Link href="/locations">Cafes</Link>
-            <Link href="/cafe-franchise-india#apply">Franchise</Link>
-            <Link href="/post">Blog</Link>
+            <Link href="/about-us/">Our Story</Link>
+            <Link href="/menu/">Menu</Link>
+            <Link href="/locations/">Cafes</Link>
+            <Link href="/cafe-franchise-india/#apply">Franchise</Link>
+            <Link href="/post/">Blog</Link>
           </div>
 
         </div>
@@ -179,11 +181,11 @@ export function Footer() {
 
           <div className="tm-footer-links">
 
-            <Link href="/franchise">
+            <Link href="/franchise/">
               Franchise Opportunities
             </Link>
 
-            <Link href="/best-tea-franchise-india">
+            <Link href="/best-tea-franchise-india/">
               Express
             </Link>
 
@@ -306,7 +308,7 @@ export function Footer() {
 
       <div className="tm-footer-bottom">
 
-        <Link href="/privacy-policy">
+        <Link href="/privacy-policy/">
           General & Privacy Policy
         </Link>
 

@@ -33,11 +33,11 @@ export const metadata: Metadata = {
     title: "TeaMax Cafe Menu | Chai, Coffee, Burgers & Shakes",
     description:
       "Explore the TeaMax Cafe menu, from aromatic chai and refreshing coffee to burgers, sandwiches, fries and creamy shakes. Find your next favourite.",
-    url: `${siteUrl}/menu`,
+    url: `${siteUrl}/menu/`,
     type: "website",
     images: [
       {
-        url: "/images/hero-cup.webp",
+        url: "/images/Teamax-Café-Coffee-Banner.webp",
         width: 1200,
         height: 656,
         alt: "TeaMax style takeaway cup with fresh tea leaves",
@@ -57,7 +57,7 @@ const menuCategories: MenuCategory[] = [
     name: "Tea",
     description: "Freshly brewed TeaMax tea.",
     count: 4,
-    image: "/images/dummy",
+    image: "/images/herbal-tea.webp",
     icon: "coffee",
   },
 
@@ -112,7 +112,7 @@ const menuItems: MenuItem[] = [
     isPopular: true,
     badge: "Popular",
     price: 20,
-    image: "/images/dummy.jpg",
+    image: "/images/herbal-tea.webp",
   },
 
 ];
@@ -127,9 +127,9 @@ const menuSchema = {
   "@graph": [
     {
       "@type": "Menu",
-      "@id": `${siteUrl}/menu#menu`,
+      "@id": `${siteUrl}/menu/#menu`,
       name: "TeaMax Café Menu",
-      url: `${siteUrl}/menu`,
+      url: `${siteUrl}/menu/`,
       description:
         "TeaMax Café menu featuring tea, coffee, burgers, snacks, sandwiches and thickshakes.",
       hasMenuSection: menuCategories.map(
@@ -165,13 +165,13 @@ const menuSchema = {
           "@type": "ListItem",
           position: 1,
           name: "Home",
-          item: siteUrl,
+          item: `${siteUrl}/`,
         },
         {
           "@type": "ListItem",
           position: 2,
           name: "Menu",
-          item: `${siteUrl}/menu`,
+          item: `${siteUrl}/menu/`,
         },
       ],
     },

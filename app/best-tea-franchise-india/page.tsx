@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Footer } from "../components";
+import { Footer, JsonLd } from "../components";
 import BestFranchise from "../Express/bestFranchise";
 
 export const dynamic = "force-static";
@@ -9,7 +9,7 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.teamaxcafe.in";
 export const metadata: Metadata = {
   title: "Best Tea Franchise in India | Zero Royalty | TeaMax Cafe Express",
   description:
-    "Start your own TeaMax Cafe Express franchise in India with zero royalty, chef-less operations and complete franchise support. 1,309+ partner signups across 27+ states. Turnkey setup in 25-30 days.",
+    "Start your TeaMax Cafe Express franchise in India with zero royalty, chef-less operations, complete support and 25-30 day turnkey setup across 27+ states.",
   keywords: [
     "best tea franchise in india",
     "tea franchise india",
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
     title: "Best Tea Franchise in India | Zero Royalty | TeaMax Cafe Express",
     description:
       "Start your own TeaMax Cafe Express franchise in India with zero royalty, chef-less operations and complete franchise support. 1,309+ partner signups across 27+ states. Turnkey setup in 25-30 days.",
-    url: `${siteUrl}/best-tea-franchise-india`,
+    url: `${siteUrl}/best-tea-franchise-india/`,
     type: "website",
     images: [
       {
@@ -46,10 +46,31 @@ export const metadata: Metadata = {
 };
 
 export default function BestTeaFranchiseIndiaPage() {
+  const schema = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage",
+        "@id": `${siteUrl}/best-tea-franchise-india/#webpage`,
+        url: `${siteUrl}/best-tea-franchise-india/`,
+        name: "Best Tea Franchise in India | Zero Royalty | TeaMax Cafe Express",
+        isPartOf: { "@id": `${siteUrl}/#website` },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: `${siteUrl}/` },
+          { "@type": "ListItem", position: 2, name: "Best Tea Franchise India", item: `${siteUrl}/best-tea-franchise-india/` },
+        ],
+      },
+    ],
+  };
+
   return (
     <main>
       <BestFranchise />
       <Footer />
+      <JsonLd data={schema} />
     </main>
   );
 }

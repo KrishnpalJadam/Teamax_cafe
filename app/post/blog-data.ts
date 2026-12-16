@@ -54,7 +54,7 @@ export const BLOG_POSTS: BlogPost[] = [
     },
     tags: ["Franchise Cost", "Tea Business", "ROI Breakdown", "Low Investment", "F&B India"],
     coverImage: "/images/cafe-interior.jpg",
-    metaDescription: "Detailed 2026 guide to tea cafe franchise costs in India. Learn capital expenditure, equipment fees, profit margins (50-65%), and payback timelines for TeaMax Cafe.",
+    metaDescription: "2026 guide to tea cafe franchise costs in India: capex, equipment fees, 50-65% profit margins, and payback timelines for TeaMax Cafe.",
     keywords: [
       "tea cafe franchise cost India",
       "cost to open tea shop India",
@@ -134,7 +134,7 @@ export const BLOG_POSTS: BlogPost[] = [
       role: "Product Strategy & Menu Architecture",
     },
     tags: ["3 in 1 Cafe", "Business Strategy", "Menu Engineering", "High AOV", "Cafe Trends"],
-    coverImage: "/images/chai.webp",
+    coverImage: "/images/herbal-tea.webp",
     metaDescription: "Why the 3-in-1 cafe model (Chai, Fresh Fruit Juices, Ice Creams) delivers higher profitability and year-round footfalls compared to single-category tea stalls.",
     keywords: [
       "3 in 1 cafe model",
@@ -198,7 +198,7 @@ export const BLOG_POSTS: BlogPost[] = [
     },
     tags: ["Tier 2 Cities", "Tier 3 Business", "Small Town Business", "High ROI", "India Retail"],
     coverImage: "/images/tea-valley.webp",
-    metaDescription: "Explore why Tier 2 and Tier 3 Indian cities offer higher ROI for tea cafe franchises. Lower commercial rentals, minimal competition, and strong aspirational demand.",
+    metaDescription: "See why Tier 2 and Tier 3 Indian cities deliver higher ROI for tea cafe franchises with lower rentals, less competition and strong demand.",
     keywords: [
       "tier 2 city business ideas",
       "cafe franchise tier 3 towns",
@@ -258,7 +258,7 @@ export const BLOG_POSTS: BlogPost[] = [
       role: "Sourcing & Blend Formulation",
     },
     tags: ["Kadak Chai", "Tea Brewing", "Assam CTC", "Spices", "Chai Culture"],
-    coverImage: "/images/chai.webp",
+    coverImage: "/images/herbal-tea.webp",
     metaDescription: "Learn the secrets of brewing authentic Indian Kadak Chai the TeaMax way. Leaf grading, milk fat ratios, whole spice decoction, and boiling science.",
     keywords: [
       "how to brew kadak chai",
@@ -385,8 +385,8 @@ export const BLOG_POSTS: BlogPost[] = [
       role: "Wellness Innovation & Nutritional Design",
     },
     tags: ["Healthy Drinks", "Fresh Juices", "Zero Sugar", "Herbal Tea", "Wellness Trends"],
-    coverImage: "/images/juice.webp",
-    metaDescription: "Understand the explosion of health-conscious drink trends in India. Why 100% natural, no-water, no-sugar juices and herbal teas are essential for modern cafe revenue.",
+    coverImage: "/images/aloe.webp",
+    metaDescription: "Discover India's health-conscious drink trends and why 100% natural, no-water, no-sugar juices and herbal teas boost modern cafe revenue.",
     keywords: [
       "healthy drinks cafe India",
       "zero sugar fresh fruit juice",

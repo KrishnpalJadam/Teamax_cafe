@@ -26,7 +26,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ["/reviews/", 0.85, "weekly"],
     ["/offers/", 0.85, "weekly"],
     ["/post/", 0.85, "weekly"],
-    ["/our-team/", 0.75, "monthly"],
+
     ["/privacy-policy/", 0.5, "yearly"],
   ];
 
@@ -89,7 +89,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         if (
           item &&
           cleanSlug.length > 0 &&
-          item.status === "active" &&
+          (!item.status || String(item.status).toLowerCase() === "active") &&
           !seenSlugs.has(cleanSlug)
         ) {
           seenSlugs.add(cleanSlug);
@@ -118,7 +118,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         if (
           c &&
           cleanSlug.length > 0 &&
-          c.status === "active" &&
+          (!c.status || String(c.status).toLowerCase() === "active") &&
           !seenSlugs.has(cleanSlug)
         ) {
           seenSlugs.add(cleanSlug);

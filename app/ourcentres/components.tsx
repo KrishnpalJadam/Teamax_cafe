@@ -99,13 +99,41 @@ function uniqueSortedOptions(values: Array<string | undefined | null>): string[]
     return Array.from(map.values()).sort((a, b) => a.localeCompare(b));
 }
 
-export default function OurCentresContent() {
+function formatCentresList(data: any[]) {
+    return data.map((c: any, i: number) => ({
+        id: c.id,
+        slug: typeof c.slug === "string" ? c.slug.trim() : "",
+        name: c.name,
+        locality: normalizeText(c.locality || c.city),
+        address: c.address,
+        city: normalizeText(c.city),
+        state: normalizeText(c.state),
+        country: normalizeText(c.country) || "India",
+        rating: c.averageRating || 4.6,
+        reviews: c.reviewCount || 230,
+        distance: 0.8 + i * 1.5,
+        hours: "7:00 AM – 11:00 PM",
+        image: c.coverImage || CAFE_IMAGE,
+        mapUrl: c.mapUrl,
+        googleMapUrl: c.googleMapUrl,
+    }));
+}
+
+export default function OurCentresContent({
+    initialCentres = [],
+}: {
+    initialCentres?: any[];
+} = {}) {
     const [country, setCountry] = useState("");
     const [state, setState] = useState("");
     const [city, setCity] = useState("");
     const [locality, setLocality] = useState("");
     const [sortBy, setSortBy] = useState("nearest");
-    const [dbCafes, setDbCafes] = useState<any[]>([]);
+    const [dbCafes, setDbCafes] = useState<any[]>(() =>
+        Array.isArray(initialCentres) && initialCentres.length > 0
+            ? formatCentresList(initialCentres)
+            : []
+    );
     const [appliedFilters, setAppliedFilters] = useState({
         country: "",
         state: "",
@@ -117,24 +145,7 @@ export default function OurCentresContent() {
         let mounted = true;
         getCentres().then((data) => {
             if (mounted && Array.isArray(data) && data.length > 0) {
-                const formatted = data.map((c: any, i: number) => ({
-                    id: c.id,
-                    slug: typeof c.slug === "string" ? c.slug.trim() : "",
-                    name: c.name,
-                    locality: normalizeText(c.locality || c.city),
-                    address: c.address,
-                    city: normalizeText(c.city),
-                    state: normalizeText(c.state),
-                    country: normalizeText(c.country) || "India",
-                    rating: c.averageRating || 4.6,
-                    reviews: c.reviewCount || 230,
-                    distance: 0.8 + i * 1.5,
-                    hours: "7:00 AM – 11:00 PM",
-                    image: c.coverImage || CAFE_IMAGE,
-                    mapUrl: c.mapUrl,
-                    googleMapUrl: c.googleMapUrl,
-                }));
-                setDbCafes(formatted);
+                setDbCafes(formatCentresList(data));
             }
         });
         return () => {
@@ -455,7 +466,7 @@ export default function OurCentresContent() {
 
                                             <Link
                                                 className="tm-button tm-view-button"
-                                                href={`/locations/stores/${String(cafe.slug || "").trim()}`}
+                                                href={`/locations/stores/${String(cafe.slug || "").trim()}/`}
                                             >
                                                 View Centre <ArrowRight size={17} />
                                             </Link>

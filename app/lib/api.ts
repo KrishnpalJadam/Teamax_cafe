@@ -10,21 +10,21 @@ async function fetchFromApi<T>(endpoint: string, options: RequestInit = {}): Pro
     ...(options.headers || {}),
   };
 
+  const isServer = typeof window === 'undefined';
+  const hasExplicitCache = 'cache' in options || 'next' in options;
+  const fetchOptions: RequestInit = isServer
+    ? hasExplicitCache
+      ? { ...options, headers }
+      : { next: { revalidate: 60 }, ...options, headers }
+    : { cache: 'no-store', ...options, headers };
+
   try {
     let res: Response;
     try {
-      res = await fetch(`${API_BASE_URL}${endpoint}`, {
-        cache: 'no-store', // Always fetch latest data from DB to reflect admin changes immediately
-        ...options,
-        headers,
-      });
+      res = await fetch(`${API_BASE_URL}${endpoint}`, fetchOptions);
     } catch (networkErr) {
       if (API_BASE_URL !== FALLBACK_API_BASE_URL) {
-        res = await fetch(`${FALLBACK_API_BASE_URL}${endpoint}`, {
-          cache: 'no-store',
-          ...options,
-          headers,
-        });
+        res = await fetch(`${FALLBACK_API_BASE_URL}${endpoint}`, fetchOptions);
       } else {
         throw networkErr;
       }
@@ -177,10 +177,33 @@ function normalizeSlugValue(value: unknown): string {
   return typeof value === 'string' ? value.trim().replace(/^\/+|\/+$/g, '') : '';
 }
 
+const SERVER_BLOGS_CACHE_TTL_MS = 60_000;
+const serverBlogsCache = new Map<string, { data: any[]; expiresAt: number }>();
+
 export async function getBlogs(category?: string) {
   const query = category ? `?category=${encodeURIComponent(category)}` : '';
-  const data = await fetchFromApi<any[]>(`/blogs${query}`);
-  return Array.isArray(data) ? data : [];
+  const cacheKey = query || '__all__';
+  const isServer = typeof window === 'undefined';
+
+  if (isServer) {
+    const cached = serverBlogsCache.get(cacheKey);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.data;
+    }
+  }
+
+  // /blogs response exceeds Next.js's 2MB fetch data-cache limit; skip Next data-cache via cache: 'default' + in-memory TTL on server
+  const data = await fetchFromApi<any[]>(`/blogs${query}`, isServer ? { cache: 'default' } : {});
+  const list = Array.isArray(data) ? data : [];
+
+  if (isServer && list.length > 0) {
+    serverBlogsCache.set(cacheKey, {
+      data: list,
+      expiresAt: Date.now() + SERVER_BLOGS_CACHE_TTL_MS,
+    });
+  }
+
+  return list;
 }
 
 export async function getBlogBySlug(idOrSlug: string) {

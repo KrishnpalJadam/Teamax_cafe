@@ -38,7 +38,7 @@ export const metadata: Metadata = {
         title: "TeaMax Cafe Reviews | Customers & Franchise Partners",
         description:
             "Read experiences shared by TeaMax Cafe customers, franchise partners and team members about cafe visits, business setup, training and ongoing support.",
-        url: `${siteUrl}/reviews`,
+        url: `${siteUrl}/reviews/`,
         type: "website",
         images: [
             {
@@ -120,7 +120,7 @@ const reviews: ReviewItem[] = [
         type: "customer",
         name: "Ananya Mehta",
         location: "TeaMax Café, Hyderabad",
-        image: "/images/chai.webp",
+        image: "/images/herbal-tea.webp",
         review:
             "Loved the chai and the cosy café atmosphere. A great place to catch up with friends over a cup of tea.",
         stars: 5,
@@ -152,9 +152,9 @@ const reviewsSchema = {
     "@graph": [
         {
             "@type": "CollectionPage",
-            "@id": `${siteUrl}/reviews#page`,
+            "@id": `${siteUrl}/reviews/#page`,
             name: "TeaMax Café Reviews",
-            url: `${siteUrl}/reviews`,
+            url: `${siteUrl}/reviews/`,
             description:
                 "Reviews and stories from TeaMax franchise partners, staff members and customers.",
             mainEntity: {
@@ -172,6 +172,11 @@ const reviewsSchema = {
                             bestRating: 5,
                         },
                         author: { "@type": "Person", name: review.name },
+                        itemReviewed: {
+                            "@type": "Organization",
+                            name: "TeaMax Café",
+                            url: `${siteUrl}/`,
+                        },
                     },
                 })),
             },
@@ -179,12 +184,12 @@ const reviewsSchema = {
         {
             "@type": "BreadcrumbList",
             itemListElement: [
-                { "@type": "ListItem", position: 1, name: "Home", item: siteUrl },
+                { "@type": "ListItem", position: 1, name: "Home", item: `${siteUrl}/` },
                 {
                     "@type": "ListItem",
                     position: 2,
                     name: "Reviews",
-                    item: `${siteUrl}/reviews`,
+                    item: `${siteUrl}/reviews/`,
                 },
             ],
         },

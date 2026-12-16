@@ -30,7 +30,7 @@ export const metadata: Metadata = {
     title: "TeaMax Cafe | Tea, Coffee & Cafe Franchise in India",
     description:
       "Discover TeaMax Cafe for tea, coffee, shakes and tasty bites. Explore our menu, find a cafe or learn about our zero-royalty franchise opportunity.",
-    url: siteUrl,
+    url: `${siteUrl}/`,
     images: [
       {
         url: "https://cafe-blueprint-magic.lovable.app/assets/hero-cafe-zlWPzgb-.jpg",
@@ -124,7 +124,7 @@ export default function HomePage() {
       {
         "@type": "WebPage",
         "@id": `${siteUrl}/#webpage`,
-        url: siteUrl,
+        url: `${siteUrl}/`,
         name: "TeaMax Café | Café Franchise in India",
         isPartOf: { "@id": `${siteUrl}/#website` },
         about: { "@id": `${siteUrl}/#organization` },
@@ -133,7 +133,7 @@ export default function HomePage() {
       },
       {
         "@type": "BreadcrumbList",
-        itemListElement: [{ "@type": "ListItem", position: 1, name: "Home", item: siteUrl }],
+        itemListElement: [{ "@type": "ListItem", position: 1, name: "Home", item: `${siteUrl}/` }],
       },
     ],
   };

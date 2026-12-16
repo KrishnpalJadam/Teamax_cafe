@@ -83,7 +83,7 @@ export default function Home() {
               <br /> Affordable <br /><span className="marker"> Franchise</span></h1>
             <p className="hero-description">Build your café with TeaMax  – a structured franchise model with no royalty and support across setup, training, technology and marketing. </p>
             <div className="hero-actions">
-              <Link href="/cafe-franchise-india#apply" className="cafe-action">Get Franchise Details <ArrowRight size={17} /></Link>
+              <Link href="/cafe-franchise-india/#apply" className="cafe-action">Get Franchise Details <ArrowRight size={17} /></Link>
               {/* <Link href="/about-us" className="play-button" aria-label="Watch TeaMax stories"><Play size={15} fill="currentColor" /></Link>
               <span className="watch-label">Read More</span> */}
             </div>
@@ -104,7 +104,7 @@ export default function Home() {
         </div>
       </section>
       <div className="hero-mobile-cta">
-        <Link href="/cafe-franchise-india#apply" className="cafe-action">
+        <Link href="/cafe-franchise-india/#apply" className="cafe-action">
           Get Franchise Details
           <ArrowRight size={17} />
         </Link>
@@ -132,7 +132,7 @@ export default function Home() {
               <div key={a}><span className="round-icon"><Icon size={30} strokeWidth={1.5} /></span><strong className="fs44">{a}<br />{b}</strong></div>
             ))}
           </div>
-          <Link href="/cafe-franchise-india#apply" className="cafe-action">Apply for Franchise <ArrowRight size={17} /></Link>
+          <Link href="/cafe-franchise-india/#apply" className="cafe-action">Apply for Franchise <ArrowRight size={17} /></Link>
         </div>
       </section>
 
@@ -160,14 +160,14 @@ export default function Home() {
         <div id="stories" className="story-section">
           <div className="story-photo">
             <Image src={`${A}/partner-cafe-DmVDPVbU.jpg`} width={1024} height={768} alt="TeaMax franchise partner holding a cup" unoptimized loading="lazy" />
-            <Link href="/post" className="story-play" aria-label="View TeaMax partner stories"><Play fill="currentColor" /></Link>
+            <Link href="/post/" className="story-play" aria-label="View TeaMax partner stories"><Play fill="currentColor" /></Link>
           </div>
           <div className="story-copy">
             <p className="eyebrow">PARTNER STORIES</p>
             <blockquote><span>“</span> TeaMax gave me a business that is easy to run and highly profitable. <span>”</span></blockquote>
             <span className="short-line" />
             <p><strong>Franchise Partner</strong><br />Bangalore, Karnataka</p>
-            <div className="story-arrows"><Link href="/post" aria-label="Previous partner story">‹</Link><Link href="/post" aria-label="Next partner story">›</Link></div>
+            <div className="story-arrows"><Link href="/post/" aria-label="Previous partner story">‹</Link><Link href="/post/" aria-label="Next partner story">›</Link></div>
           </div>
         </div>
       </section> */}
@@ -212,7 +212,7 @@ export default function Home() {
           <div className="contact-shape">
             <h2>Let&apos;s Brew<br />Your Success Story</h2>
             <p>Own a TeaMax Café and be part of a growing community of successful franchise partners.</p>
-            <Link href="/cafe-franchise-india#apply" className="cafe-action">Get Franchise Details <ArrowRight size={17} /></Link>
+            <Link href="/cafe-franchise-india/#apply" className="cafe-action">Get Franchise Details <ArrowRight size={17} /></Link>
           </div>
           <div className="contact-script">Chai<br /><span>People</span><br />Good<br /><span>Stories</span></div>
         </div>

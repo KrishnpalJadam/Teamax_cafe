@@ -59,12 +59,190 @@ export async function generateStaticParams() {
   }
 }
 
+function sanitizeCoverImage(raw?: string): string {
+  const val = typeof raw === "string" ? raw.trim() : "";
+  if (!val) return "/images/cafe-interior.jpg";
+  if (val === "/images/chai.webp") return "/images/herbal-tea.webp";
+  if (val === "/images/juice.webp") return "/images/aloe.webp";
+  return val;
+}
+
+function buildSeoTitle(rawTitle: string): string {
+  const clean = rawTitle.trim().replace(/\s+/g, " ");
+  if (/teamax/i.test(clean) || clean.length > 50) {
+    return clean;
+  }
+  return `${clean} | TeaMax Café`;
+}
+
+function clampMetaDescription(rawDesc: string, maxLen = 160): string {
+  const clean = rawDesc.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
+  if (clean.length <= maxLen) return clean;
+  const sliced = clean.slice(0, maxLen - 1);
+  const lastSpace = sliced.lastIndexOf(" ");
+  const cut = lastSpace > 100 ? sliced.slice(0, lastSpace) : sliced;
+  return `${cut.replace(/[,;:\-\s]+$/, "")}.`;
+}
+
+function normalizeInternalLinksInHtml(html: string): string {
+  if (!html) return html;
+  return html.replace(
+    /href=(["'])((?:https?:\/\/(?:www\.)?teamaxcafe\.in)?\/[^"']*)\1/gi,
+    (_match, quote: string, rawHref: string) => {
+      const isAbsolute = /^https?:\/\//i.test(rawHref);
+      const withoutOrigin = rawHref.replace(/^https?:\/\/(?:www\.)?teamaxcafe\.in/i, "");
+      const hashIdx = withoutOrigin.indexOf("#");
+      const hash = hashIdx >= 0 ? withoutOrigin.slice(hashIdx) : "";
+      const beforeHash = hashIdx >= 0 ? withoutOrigin.slice(0, hashIdx) : withoutOrigin;
+      const queryIdx = beforeHash.indexOf("?");
+      const query = queryIdx >= 0 ? beforeHash.slice(queryIdx) : "";
+      let pathname = queryIdx >= 0 ? beforeHash.slice(0, queryIdx) : beforeHash;
+
+      // Map legacy paths to canonical destinations
+      pathname = pathname
+        .replace(/^\/blog(\/|$)/i, "/post$1")
+        .replace(/^\/ourcentres(\/|$)/i, "/locations$1")
+        .replace(/^\/franchise-opportunities(\/|$)/i, "/franchise$1");
+
+      // Add trailing slash for non-file routes
+      if (pathname && pathname !== "/" && !pathname.endsWith("/") && !/\.\w+$/.test(pathname)) {
+        pathname = `${pathname}/`;
+      }
+
+      const normalized = `${isAbsolute ? siteUrl : ""}${pathname}${query}${hash}`;
+      return `href=${quote}${normalized}${quote}`;
+    }
+  );
+}
+
+async function getServerRelatedPosts(currentSlug: string, currentCategory: string) {
+  try {
+    const [dbBlogs, staticPosts] = await Promise.all([
+      getBlogs().catch(() => []),
+      Promise.resolve(getAllBlogPosts()),
+    ]);
+
+    const seen = new Set<string>();
+    const allPosts: Array<{
+      id: string;
+      slug: string;
+      title: string;
+      category: string;
+      readTime: string;
+      excerpt: string;
+      date: string;
+    }> = [];
+
+    if (Array.isArray(dbBlogs)) {
+      for (const b of dbBlogs) {
+        const s = normalizeBlogSlug(b?.slug);
+        if (!s || seen.has(s)) continue;
+        if (b?.status && String(b.status).toLowerCase() !== "published") continue;
+        seen.add(s);
+        const rawDate = b.publishDate || b.createdAt;
+        allPosts.push({
+          id: String(b.id || s),
+          slug: s,
+          title: b.title || s,
+          category: b.category || "Chai Culture",
+          readTime: b.readingTime || "5 min read",
+          excerpt: (b.excerpt || "").replace(/<[^>]+>/g, "").trim(),
+          date: rawDate
+            ? new Date(rawDate).toLocaleDateString("en-IN", { month: "long", year: "numeric" })
+            : "Recent",
+        });
+      }
+    }
+
+    for (const p of staticPosts) {
+      const s = normalizeBlogSlug(p.slug);
+      if (!s || seen.has(s)) continue;
+      seen.add(s);
+      allPosts.push({
+        id: p.id,
+        slug: s,
+        title: p.title,
+        category: p.category,
+        readTime: p.readTime,
+        excerpt: (p.excerpt || "").replace(/<[^>]+>/g, "").trim(),
+        date: p.date,
+      });
+    }
+
+    if (allPosts.length <= 1) {
+      return getRelatedPosts(currentSlug, 3).map((rel) => ({
+        id: rel.id,
+        slug: normalizeBlogSlug(rel.slug),
+        title: rel.title,
+        category: rel.category,
+        readTime: rel.readTime,
+        excerpt: (rel.excerpt || "").replace(/<[^>]+>/g, "").trim(),
+        date: rel.date,
+      }));
+    }
+
+    // Deterministic order by slug so circular neighbor links guarantee every blog has incoming links
+    allPosts.sort((a, b) => a.slug.localeCompare(b.slug));
+    const idx = allPosts.findIndex((p) => p.slug === currentSlug);
+    const chosen: typeof allPosts = [];
+    const chosenSlugs = new Set<string>([currentSlug]);
+
+    // 1. Always include next 2 circular neighbors in the sorted blog list (ensures 0 orphan posts)
+    const startIdx = idx >= 0 ? idx : 0;
+    for (let offset = 1; offset <= allPosts.length && chosen.length < 2; offset++) {
+      const candidate = allPosts[(startIdx + offset) % allPosts.length];
+      if (candidate && !chosenSlugs.has(candidate.slug)) {
+        chosen.push(candidate);
+        chosenSlugs.add(candidate.slug);
+      }
+    }
+
+    // 2. Pick 3rd slot from the same category (walking forward from startIdx), else next neighbor
+    const targetCat = (currentCategory || "").toLowerCase().trim();
+    for (let offset = 1; offset <= allPosts.length && chosen.length < 3; offset++) {
+      const candidate = allPosts[(startIdx + offset) % allPosts.length];
+      if (
+        candidate &&
+        !chosenSlugs.has(candidate.slug) &&
+        (candidate.category || "").toLowerCase().trim() === targetCat
+      ) {
+        chosen.push(candidate);
+        chosenSlugs.add(candidate.slug);
+      }
+    }
+    for (let offset = 1; offset <= allPosts.length && chosen.length < 3; offset++) {
+      const candidate = allPosts[(startIdx + offset) % allPosts.length];
+      if (candidate && !chosenSlugs.has(candidate.slug)) {
+        chosen.push(candidate);
+        chosenSlugs.add(candidate.slug);
+      }
+    }
+
+    return chosen.slice(0, 3);
+  } catch {
+    return getRelatedPosts(currentSlug, 3).map((rel) => ({
+      id: rel.id,
+      slug: normalizeBlogSlug(rel.slug),
+      title: rel.title,
+      category: rel.category,
+      readTime: rel.readTime,
+      excerpt: (rel.excerpt || "").replace(/<[^>]+>/g, "").trim(),
+      date: rel.date,
+    }));
+  }
+}
+
 async function resolveBlogPost(rawSlug: string): Promise<BlogPost | null> {
   const slug = normalizeBlogSlug(rawSlug);
   if (!slug) return null;
 
   const staticPost = getBlogPostBySlug(slug);
-  if (staticPost) return staticPost;
+  if (staticPost) {
+    return {
+      ...staticPost,
+      coverImage: sanitizeCoverImage(staticPost.coverImage),
+    };
+  }
 
   try {
     const apiBlog = await getBlogBySlug(slug);
@@ -99,7 +277,7 @@ async function resolveBlogPost(rawSlug: string): Promise<BlogPost | null> {
         tags: apiBlog.seoKeywords
           ? apiBlog.seoKeywords.split(",").map((s: string) => s.trim())
           : [apiBlog.category || "Chai"],
-        coverImage: apiBlog.coverImage || "/images/cafe-interior.jpg",
+        coverImage: sanitizeCoverImage(apiBlog.coverImage),
         metaDescription: (apiBlog.metaDescription || apiBlog.excerpt || "").replace(/<[^>]+>/g, "").trim(),
         keywords: apiBlog.seoKeywords
           ? apiBlog.seoKeywords.split(",").map((s: string) => s.trim()).filter(Boolean)
@@ -138,10 +316,15 @@ export async function generateMetadata({
   }
 
   const postUrl = `${siteUrl}/post/${encodeURIComponent(post.slug)}/`;
+  const seoTitle = buildSeoTitle(post.title);
+  const seoDescription = clampMetaDescription(post.metaDescription || post.excerpt);
+  const absoluteCover = post.coverImage.startsWith("http")
+    ? post.coverImage
+    : `${siteUrl}${post.coverImage.startsWith("/") ? "" : "/"}${post.coverImage}`;
 
   return {
-    title: `${post.title} | TeaMax Café`,
-    description: post.metaDescription || post.excerpt,
+    title: seoTitle,
+    description: seoDescription,
     keywords: post.keywords,
     robots: {
       index: true,
@@ -158,8 +341,8 @@ export async function generateMetadata({
       canonical: postUrl,
     },
     openGraph: {
-      title: post.title,
-      description: post.excerpt,
+      title: seoTitle,
+      description: seoDescription,
       url: postUrl,
       type: "article",
       publishedTime: post.isoDate,
@@ -167,7 +350,7 @@ export async function generateMetadata({
       tags: post.tags,
       images: [
         {
-          url: post.coverImage.startsWith("http") ? post.coverImage : `${siteUrl}${post.coverImage}`,
+          url: absoluteCover,
           width: 1200,
           height: 630,
           alt: post.title,
@@ -176,9 +359,9 @@ export async function generateMetadata({
     },
     twitter: {
       card: "summary_large_image",
-      title: post.title,
-      description: post.excerpt,
-      images: [post.coverImage],
+      title: seoTitle,
+      description: seoDescription,
+      images: [absoluteCover],
     },
   };
 }
@@ -195,8 +378,11 @@ export default async function BlogPostPage({
     notFound();
   }
 
-  const related = getRelatedPosts(post.slug, 3);
+  const related = await getServerRelatedPosts(post.slug, post.category);
   const postUrl = `${siteUrl}/post/${encodeURIComponent(post.slug)}/`;
+  const absoluteCover = post.coverImage.startsWith("http")
+    ? post.coverImage
+    : `${siteUrl}${post.coverImage.startsWith("/") ? "" : "/"}${post.coverImage}`;
 
   const schema = {
     "@context": "https://schema.org",
@@ -206,7 +392,7 @@ export default async function BlogPostPage({
         "@id": `${postUrl}#article`,
         isPartOf: {
           "@type": "Blog",
-          "@id": `${siteUrl}/post#blog`,
+          "@id": `${siteUrl}/post/#blog`,
           name: "TeaMax Stories from the Brew",
         },
         headline: post.title,
@@ -217,17 +403,17 @@ export default async function BlogPostPage({
         author: {
           "@type": "Organization",
           name: post.author.name,
-          url: siteUrl,
+          url: `${siteUrl}/`,
         },
         publisher: {
           "@type": "Organization",
           name: "TeaMax Café",
           logo: {
             "@type": "ImageObject",
-            url: `${siteUrl}/images/logo.webp`,
+            url: `${siteUrl}/images/logo4.png`,
           },
         },
-        image: post.coverImage.startsWith("http") ? post.coverImage : `${siteUrl}${post.coverImage}`,
+        image: absoluteCover,
         keywords: post.keywords.join(", "),
         articleSection: post.category,
       },
@@ -268,7 +454,7 @@ export default async function BlogPostPage({
           <nav aria-label="Breadcrumb" className="tm-breadcrumbs">
             <Link href="/">Home</Link>
             <span>/</span>
-            <Link href="/post">Blog</Link>
+            <Link href="/post/">Blog</Link>
             <span>/</span>
             <span style={{ color: "var(--tm-teal)" }}>{post.category}</span>
           </nav>
@@ -325,7 +511,7 @@ export default async function BlogPostPage({
               {post.content.rawHtml ? (
                 <div
                   className="tm-article-raw-html"
-                  dangerouslySetInnerHTML={{ __html: post.content.rawHtml }}
+                  dangerouslySetInnerHTML={{ __html: normalizeInternalLinksInHtml(post.content.rawHtml) }}
                 />
               ) : (
                 /* Article Sections for structured static posts */
@@ -335,7 +521,7 @@ export default async function BlogPostPage({
 
                     {sec.body.map((p, idx) => (
                       /<[a-z][\s\S]*>/i.test(p) ? (
-                        <div key={idx} dangerouslySetInnerHTML={{ __html: p }} />
+                        <div key={idx} dangerouslySetInnerHTML={{ __html: normalizeInternalLinksInHtml(p) }} />
                       ) : (
                         <p key={idx}>{p}</p>
                       )
@@ -433,7 +619,7 @@ export default async function BlogPostPage({
                   </p>
                 </div>
                 <Link
-                  href="/cafe-franchise-india#apply"
+                  href="/cafe-franchise-india/#apply"
                   className="tm-btn tm-btn-yellow"
                   style={{ flexShrink: 0 }}
                 >
@@ -551,7 +737,7 @@ export default async function BlogPostPage({
                 Low capex starting ₹3.5L. Transparent pricing, zero hidden fees, and end-to-end launch support.
               </p>
               <Link
-                href="/cafe-franchise-india#apply"
+                href="/cafe-franchise-india/#apply"
                 className="tm-btn tm-btn-yellow tm-btn-sm"
                 style={{ width: "100%" }}
               >
@@ -565,15 +751,7 @@ export default async function BlogPostPage({
         <RelatedBlogs
           currentSlug={post.slug}
           currentCategory={post.category}
-          initialRelated={related.map((rel) => ({
-            id: rel.id,
-            slug: rel.slug,
-            title: rel.title,
-            category: rel.category,
-            readTime: rel.readTime,
-            excerpt: (rel.excerpt || "").replace(/<[^>]+>/g, "").trim(),
-            date: rel.date,
-          }))}
+          initialRelated={related}
         />
       </main>
 

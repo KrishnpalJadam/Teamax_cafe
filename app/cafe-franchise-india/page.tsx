@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Footer } from "../components";
+import { Footer, JsonLd } from "../components";
 import { FranchiseClient } from "../franchise/FranchiseClient";
 
 export const dynamic = "force-static";
@@ -28,7 +28,7 @@ export const metadata: Metadata = {
     title: "Cafe Franchise in India | Zero Royalty | TeaMax Cafe",
     description:
       "Start your cafe journey with TeaMax's zero-royalty franchise model. Explore investment details, equipment, training, setup guidance and ongoing support.",
-    url: `${siteUrl}/cafe-franchise-india`,
+    url: `${siteUrl}/cafe-franchise-india/`,
     type: "website",
     images: [
       {
@@ -49,10 +49,31 @@ export const metadata: Metadata = {
 };
 
 export default function CafeFranchiseIndiaPage() {
+  const schema = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage",
+        "@id": `${siteUrl}/cafe-franchise-india/#webpage`,
+        url: `${siteUrl}/cafe-franchise-india/`,
+        name: "Cafe Franchise in India | Zero Royalty | TeaMax Cafe",
+        isPartOf: { "@id": `${siteUrl}/#website` },
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: `${siteUrl}/` },
+          { "@type": "ListItem", position: 2, name: "Cafe Franchise India", item: `${siteUrl}/cafe-franchise-india/` },
+        ],
+      },
+    ],
+  };
+
   return (
     <main>
       <FranchiseClient />
       <Footer />
+      <JsonLd data={schema} />
     </main>
   );
 }

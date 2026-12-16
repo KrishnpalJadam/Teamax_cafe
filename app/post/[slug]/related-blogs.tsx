@@ -28,6 +28,9 @@ export function RelatedBlogs({
   const [related, setRelated] = useState<RelatedPostCard[]>(initialRelated);
 
   useEffect(() => {
+    if (initialRelated && initialRelated.length >= 3) {
+      return;
+    }
     let mounted = true;
 
     async function loadDynamicRelated() {
@@ -121,7 +124,7 @@ export function RelatedBlogs({
         {related.map((rel) => (
           <Link
             key={rel.id}
-            href={`/post/${rel.slug}`}
+            href={`/post/${rel.slug}/`}
             className="tm-blog-card group"
           >
             <div>

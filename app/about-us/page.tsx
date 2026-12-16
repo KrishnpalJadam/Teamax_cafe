@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Header, Footer, JsonLd, FaqJsonLd } from "../components";
-import OurTeamPage from "../our-team/page";
+import OurTeamContent from "../our-team/OurTeamContent";
 import Image from "next/image";
 import { ArrowRight } from "lucide-react";
 
@@ -29,7 +29,7 @@ export const metadata: Metadata = {
     title: "About TeaMax Cafe | Our Story & Ashoka Group Heritage",
     description:
       "Discover the story behind TeaMax Cafe, a venture of Ashoka Group. Meet our team and explore our approach to cafe experiences and franchise support.",
-    url: `${siteUrl}/about-us`,
+    url: `${siteUrl}/about-us/`,
     type: "website",
     images: [{ url: "/images/cafe-interior.jpg", width: 1080, height: 864, alt: "TeaMax Café Experience" }],
   },
@@ -68,16 +68,16 @@ export default function OurStoryPage() {
     "@graph": [
       {
         "@type": "AboutPage",
-        "@id": `${siteUrl}/about-us#about`,
-        url: `${siteUrl}/about-us`,
+        "@id": `${siteUrl}/about-us/#about`,
+        url: `${siteUrl}/about-us/`,
         name: "Our Story | TeaMax Café",
         description: "The story, philosophy, founder, and nationwide journey of TeaMax Café.",
         isPartOf: { "@id": `${siteUrl}/#website` },
         breadcrumb: {
           "@type": "BreadcrumbList",
           itemListElement: [
-            { "@type": "ListItem", position: 1, name: "Home", item: siteUrl },
-            { "@type": "ListItem", position: 2, name: "Our Story", item: `${siteUrl}/about-us` },
+            { "@type": "ListItem", position: 1, name: "Home", item: `${siteUrl}/` },
+            { "@type": "ListItem", position: 2, name: "Our Story", item: `${siteUrl}/about-us/` },
           ],
         },
       },
@@ -87,8 +87,8 @@ export default function OurStoryPage() {
         name: "TeaMax Café",
         legalName: "TeaMax Café India",
         foundingDate: "2020",
-        url: siteUrl,
-        logo: `${siteUrl}/images/logo.webp`,
+        url: `${siteUrl}/`,
+        logo: `${siteUrl}/images/logo4.png`,
         image: `${siteUrl}/images/cafe-interior.jpg`,
         priceRange: "₹",
         servesCuisine: ["Indian Tea", "Specialty Coffee", "Fresh Juices", "Ice Creams", "Café Snacks"],
@@ -169,7 +169,7 @@ export default function OurStoryPage() {
             </div>
           </div>
         </section>
-        <OurTeamPage />
+        <OurTeamContent headingAs="h2" />
 
         {/* =================================================================
             02 / THE 3-IN-1 CONCEPT
@@ -540,7 +540,7 @@ export default function OurStoryPage() {
             <div className="contact-shape">
               <h2>Let&apos;s Brew<br />Your Success Story</h2>
               <p>Own a TeaMax Café and be part of a growing community of successful franchise partners.</p>
-              <Link href="/cafe-franchise-india#apply" className="cafe-action">Get Franchise Details <ArrowRight size={17} /></Link>
+              <Link href="/cafe-franchise-india/#apply" className="cafe-action">Get Franchise Details <ArrowRight size={17} /></Link>
             </div>
             <div className="contact-script">Chai<br /><span>People</span><br />Good<br /><span>Stories</span></div>
           </div>

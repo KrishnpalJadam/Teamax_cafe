@@ -158,7 +158,7 @@ export default function HomeMenuCategories() {
         <div className="menu-intro">
           <p>From classic teas and coffees to shakes, snacks and quick bites, TeaMax offers a menu designed for everyday café moments.</p>
           <Link
-            href="/menu"
+            href="/menu/"
             className="cafe-action cafe-outline menu-desktop-action"
           >
             Explore Full Menu <ArrowRight size={17} />
@@ -168,7 +168,7 @@ export default function HomeMenuCategories() {
       <div id="menu-cards" className="menu-grid">
         {categories.map((item) => (
           <Link
-            href={item.slug ? `/menu?category=${encodeURIComponent(item.slug)}` : "/menu"}
+            href={item.slug ? `/menu/?category=${encodeURIComponent(item.slug)}` : "/menu/"}
             className="menu-card"
             key={item.id || item.name}
           >
@@ -188,7 +188,7 @@ export default function HomeMenuCategories() {
         ))}
       </div>
       <div className="menu-mobile-action">
-        <Link href="/menu" className="cafe-action cafe-outline">
+        <Link href="/menu/" className="cafe-action cafe-outline">
           Explore Full Menu <ArrowRight size={17} />
         </Link>
       </div>

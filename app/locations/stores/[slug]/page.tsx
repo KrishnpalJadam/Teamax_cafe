@@ -9,7 +9,7 @@ import {
     StoreSections,
     StoreDataProvider,
 } from "../../../ourcentres/stores/components";
-import { Footer, Header } from "../../../components";
+import { Footer, Header, JsonLd } from "../../../components";
 import { getCentres, getCentreBySlugOrId } from "../../../lib/api";
 
 export const dynamic = "auto";
@@ -18,6 +18,8 @@ export const revalidate = 60;
 
 const siteUrl =
     process.env.NEXT_PUBLIC_SITE_URL || "https://www.teamaxcafe.in";
+
+const DEFAULT_STORE_OG_IMAGE = `${siteUrl}/images/cafe-interior.jpg`;
 
 type PageProps = {
     params: Promise<{ slug: string }>;
@@ -29,6 +31,29 @@ function decodeSlug(rawSlug: string): string {
     } catch {
         return rawSlug;
     }
+}
+
+function cleanText(value?: string | null): string {
+    return typeof value === "string" ? value.trim().replace(/\s+/g, " ") : "";
+}
+
+function buildStoreTitle(centre: any): string {
+    const customSeoTitle = cleanText(centre?.seoTitle);
+    if (customSeoTitle) return customSeoTitle;
+
+    const name = cleanText(centre?.name) || "TeaMax Cafe";
+    const city = cleanText(centre?.city);
+    const hasBrand = /teamax/i.test(name);
+    const hasCity = city ? name.toLowerCase().includes(city.toLowerCase()) : false;
+
+    if (hasBrand) {
+        if (city && !hasCity) {
+            return `${name}, ${city} | Menu & Timings`;
+        }
+        return `${name} | Menu, Timings & Directions`;
+    }
+
+    return `${name} | TeaMax Cafe${city ? ` ${city}` : ""}`;
 }
 
 export async function generateStaticParams(): Promise<{ slug: string }[]> {
@@ -81,19 +106,24 @@ export async function generateMetadata({
                 description: "Your neighborhood spot for good tea and good food.",
                 url: canonical,
                 type: "website",
+                images: [DEFAULT_STORE_OG_IMAGE],
             },
         };
     }
 
-    const name = centre.name || "TeaMax Cafe";
-    const city = centre.city || "";
-    const state = centre.state || "";
+    const name = cleanText(centre.name) || "TeaMax Cafe";
+    const city = cleanText(centre.city);
+    const state = cleanText(centre.state);
 
-    const title =
-        centre.seoTitle || `${name} | TeaMax Cafe${city ? ` ${city}` : ""}`;
+    const title = buildStoreTitle(centre);
     const description =
-        centre.metaDescription ||
+        cleanText(centre.metaDescription) ||
         `Visit ${name}${city ? ` in ${city}` : ""}${state ? `, ${state}` : ""}. Explore our menu, offers, café facilities and opening hours.`;
+
+    const ogImage =
+        typeof centre.coverImage === "string" && centre.coverImage.trim()
+            ? centre.coverImage.trim()
+            : DEFAULT_STORE_OG_IMAGE;
 
     return {
         title,
@@ -106,7 +136,7 @@ export async function generateMetadata({
             description,
             url: canonical,
             type: "website",
-            images: centre.coverImage ? [centre.coverImage] : [],
+            images: [ogImage],
         },
         robots: {
             index: true,
@@ -125,6 +155,53 @@ export default async function StoreSlugPage({ params }: PageProps) {
     }
 
     const centre = await getCentreBySlugOrId(slug);
+    const canonicalSlug = (centre?.slug || slug).trim();
+    const pageUrl = `${siteUrl}/locations/stores/${encodeURIComponent(canonicalSlug)}/`;
+    const centreName = cleanText(centre?.name) || "TeaMax Cafe";
+    const city = cleanText(centre?.city);
+    const state = cleanText(centre?.state);
+    const address = cleanText(centre?.address);
+    const phone = cleanText(centre?.contactNumber);
+    const image =
+        typeof centre?.coverImage === "string" && centre.coverImage.trim()
+            ? centre.coverImage.trim()
+            : DEFAULT_STORE_OG_IMAGE;
+
+    const storeSchema = {
+        "@context": "https://schema.org",
+        "@graph": [
+            {
+                "@type": "CafeOrCoffeeShop",
+                "@id": `${pageUrl}#cafe`,
+                name: centreName,
+                url: pageUrl,
+                image,
+                servesCuisine: ["Indian", "Tea", "Coffee", "Cafe"],
+                priceRange: "₹",
+                ...(phone ? { telephone: phone } : {}),
+                ...(address || city || state
+                    ? {
+                          address: {
+                              "@type": "PostalAddress",
+                              ...(address ? { streetAddress: address } : {}),
+                              ...(city ? { addressLocality: city } : {}),
+                              ...(state ? { addressRegion: state } : {}),
+                              addressCountry: "IN",
+                          },
+                      }
+                    : {}),
+                parentOrganization: { "@id": `${siteUrl}/#organization` },
+            },
+            {
+                "@type": "BreadcrumbList",
+                itemListElement: [
+                    { "@type": "ListItem", position: 1, name: "Home", item: `${siteUrl}/` },
+                    { "@type": "ListItem", position: 2, name: "Locations", item: `${siteUrl}/locations/` },
+                    { "@type": "ListItem", position: 3, name: centreName, item: pageUrl },
+                ],
+            },
+        ],
+    };
 
     return (
         <div className="tm-page">
@@ -140,6 +217,7 @@ export default async function StoreSlugPage({ params }: PageProps) {
                 </StoreDataProvider>
             </Suspense>
             <Footer />
+            <JsonLd data={storeSchema} />
         </div>
     );
 }

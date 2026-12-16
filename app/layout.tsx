@@ -169,7 +169,7 @@ export const metadata: Metadata = {
     title: "TeaMax Café | A Taste Worth Sharing",
     description:
       "A modern Indian café experience with tea, coffee, fresh juices, shakes, ice creams and everyday favourites.",
-    url: siteUrl,
+    url: `${siteUrl}/`,
     locale: "en_IN",
     images: [
       {
