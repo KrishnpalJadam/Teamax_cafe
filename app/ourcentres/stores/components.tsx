@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { useParams, useSearchParams } from "next/navigation";
 import { getFeaturedProducts, getPrimaryOffer, getCommonMenu, getCommonCategories, getCentreBySlugOrId, getCentrePosMenu, getReviews, API_BASE_URL, CentrePosMenuResponse } from "../../lib/api";
+import { calculateDistanceKm, extractCentreCoords, formatDistance, useUserLocation } from "../../lib/geolocation";
 import { OnlineOrderModal } from "./OnlineOrderModal";
 
 const ORDERED_DAYS = [
@@ -549,8 +550,15 @@ export function StoreDataProvider({
 
 export function StoreHero() {
     const { centre, openOrderModal } = useStoreData();
+    const { coords: userCoords, status: locationStatus, requestLocation } = useUserLocation();
     const [activePhoto, setActivePhoto] = useState(1);
     const [showHours, setShowHours] = useState(false);
+
+    const centreCoords = useMemo(() => extractCentreCoords(centre), [centre]);
+    const distanceKm = useMemo(
+        () => (userCoords && centreCoords ? calculateDistanceKm(userCoords, centreCoords) : null),
+        [userCoords, centreCoords]
+    );
 
     const { isOpen, statusLabel, todayTimingText, todayKey } = useMemo(
         () => getStoreOpenStatus(centre?.timings),
@@ -641,6 +649,21 @@ export function StoreHero() {
                             <Clock3 size={17} />
                             {todayTimingText}
                         </span>
+                        {distanceKm != null ? (
+                            <span className="detailscentres-distance-badge">
+                                <Navigation size={14} />
+                                {formatDistance(distanceKm)} away
+                            </span>
+                        ) : centreCoords && locationStatus !== "unsupported" ? (
+                            <button
+                                type="button"
+                                className="detailscentres-distance-btn"
+                                onClick={requestLocation}
+                            >
+                                <Navigation size={13} />
+                                {locationStatus === "locating" ? "Locating..." : "Check distance"}
+                            </button>
+                        ) : null}
                         {/* <button className="detailscentres-text-button" onClick={() => setShowHours(!showHours)}>
                             View All Timings <ChevronDown size={14} />
                         </button> */}

@@ -14,6 +14,13 @@ import {
 import "./components.css";
 import Link from "next/link";
 import { getCentres } from "../lib/api";
+import {
+    calculateDistanceKm,
+    extractCentreCoords,
+    formatDistance,
+    GeoCoords,
+    useUserLocation,
+} from "../lib/geolocation";
 
 const HERO_IMAGE =
     "https://i.ibb.co/ZpPMTscJ/Tea-Max-Franchise-Centres-Banner.webp";
@@ -25,7 +32,7 @@ const FOOD_IMAGE =
     "https://responsive-cafe-showcase.lovable.app/assets/food-1-DU2DeWu7.jpg";
 
 type Cafe = {
-    id: number;
+    id: number | string;
     slug: string;
     name: string;
     locality: string;
@@ -35,8 +42,12 @@ type Cafe = {
     country: string;
     rating: number;
     reviews: number;
-    distance: number;
     hours: string;
+    latitude?: number | null;
+    longitude?: number | null;
+    mapUrl?: string | null;
+    googleMapUrl?: string | null;
+    coords?: GeoCoords | null;
 };
 
 const cafes: Cafe[] = [
@@ -52,8 +63,10 @@ const cafes: Cafe[] = [
         country: "India",
         rating: 4.6,
         reviews: 230,
-        distance: 0.8,
         hours: "7:00 AM – 11:00 PM",
+        latitude: 17.5403,
+        longitude: 78.4856,
+        coords: { lat: 17.5403, lng: 78.4856 },
     },
 
 ];
@@ -100,7 +113,7 @@ function uniqueSortedOptions(values: Array<string | undefined | null>): string[]
 }
 
 function formatCentresList(data: any[]) {
-    return data.map((c: any, i: number) => ({
+    return data.map((c: any) => ({
         id: c.id,
         slug: typeof c.slug === "string" ? c.slug.trim() : "",
         name: c.name,
@@ -111,11 +124,13 @@ function formatCentresList(data: any[]) {
         country: normalizeText(c.country) || "India",
         rating: c.averageRating || 4.6,
         reviews: c.reviewCount || 230,
-        distance: 0.8 + i * 1.5,
         hours: "7:00 AM – 11:00 PM",
         image: c.coverImage || CAFE_IMAGE,
+        latitude: c.latitude ?? null,
+        longitude: c.longitude ?? null,
         mapUrl: c.mapUrl,
         googleMapUrl: c.googleMapUrl,
+        coords: extractCentreCoords(c),
     }));
 }
 
@@ -129,6 +144,7 @@ export default function OurCentresContent({
     const [city, setCity] = useState("");
     const [locality, setLocality] = useState("");
     const [sortBy, setSortBy] = useState("nearest");
+    const { coords: userCoords, status: locationStatus, requestLocation } = useUserLocation();
     const [dbCafes, setDbCafes] = useState<any[]>(() =>
         Array.isArray(initialCentres) && initialCentres.length > 0
             ? formatCentresList(initialCentres)
@@ -217,16 +233,28 @@ export default function OurCentresContent({
             return matchesCountry && matchesState && matchesCity && matchesLocality;
         });
 
+        const withDistance = filtered.map((cafe) => {
+            const cafeCoords = cafe.coords ?? extractCentreCoords(cafe);
+            const distanceKm =
+                userCoords && cafeCoords ? calculateDistanceKm(userCoords, cafeCoords) : null;
+            return { ...cafe, distanceKm };
+        });
+
         if (sortBy === "rating") {
-            return filtered.sort((a, b) => b.rating - a.rating);
+            return withDistance.sort((a, b) => b.rating - a.rating);
         }
 
         if (sortBy === "name") {
-            return filtered.sort((a, b) => a.name.localeCompare(b.name));
+            return withDistance.sort((a, b) => a.name.localeCompare(b.name));
         }
 
-        return filtered.sort((a, b) => a.distance - b.distance);
-    }, [allCafes, appliedFilters, sortBy]);
+        return withDistance.sort((a, b) => {
+            if (a.distanceKm != null && b.distanceKm != null) return a.distanceKm - b.distanceKm;
+            if (a.distanceKm != null) return -1;
+            if (b.distanceKm != null) return 1;
+            return a.name.localeCompare(b.name);
+        });
+    }, [allCafes, appliedFilters, sortBy, userCoords]);
 
     const activeLocationLabel =
         appliedFilters.locality ||
@@ -387,18 +415,61 @@ export default function OurCentresContent({
                             <p>Find your favourite spot for tea, coffee and good food.</p>
                         </div>
 
-                        <label className="tm-sort-field">
-                            <span>Sort by</span>
-                            <select
-                                value={sortBy}
-                                onChange={(event) => setSortBy(event.target.value)}
-                                aria-label="Sort cafes"
-                            >
-                                <option value="nearest">Nearest first</option>
-                                <option value="rating">Highest rated</option>
-                                <option value="name">Name A–Z</option>
-                            </select>
-                        </label>
+                        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+                            {userCoords ? (
+                                <span
+                                    style={{
+                                        display: "inline-flex",
+                                        alignItems: "center",
+                                        gap: 6,
+                                        padding: "7px 12px",
+                                        borderRadius: 999,
+                                        background: "#edf5f0",
+                                        color: "#133a27",
+                                        border: "1px solid #c8ded1",
+                                        fontSize: 12,
+                                        fontWeight: 700,
+                                    }}
+                                >
+                                    <Navigation size={13} />
+                                    Showing distance from you
+                                </span>
+                            ) : locationStatus !== "unsupported" ? (
+                                <button
+                                    type="button"
+                                    onClick={requestLocation}
+                                    style={{
+                                        display: "inline-flex",
+                                        alignItems: "center",
+                                        gap: 6,
+                                        padding: "7px 13px",
+                                        borderRadius: 999,
+                                        background: "#fff",
+                                        color: "#133a27",
+                                        border: "1.5px solid #cfd7d2",
+                                        fontSize: 12,
+                                        fontWeight: 700,
+                                        cursor: "pointer",
+                                    }}
+                                >
+                                    <Navigation size={13} />
+                                    {locationStatus === "locating" ? "Locating..." : "Show Distance"}
+                                </button>
+                            ) : null}
+
+                            <label className="tm-sort-field">
+                                <span>Sort by</span>
+                                <select
+                                    value={sortBy}
+                                    onChange={(event) => setSortBy(event.target.value)}
+                                    aria-label="Sort cafes"
+                                >
+                                    <option value="nearest">Nearest first</option>
+                                    <option value="rating">Highest rated</option>
+                                    <option value="name">Name A–Z</option>
+                                </select>
+                            </label>
+                        </div>
                     </div>
 
                     {visibleCafes.length > 0 ? (
@@ -421,10 +492,12 @@ export default function OurCentresContent({
                                     <div className="tm-cafe-body">
                                         <div className="tm-cafe-title-row">
                                             <h3>{cafe.name}</h3>
-                                            {/* <span className="tm-distance">
-                                                <MapPin size={15} />
-                                                {cafe.distance} km
-                                            </span> */}
+                                            {cafe.distanceKm != null && (
+                                                <span className="tm-distance">
+                                                    <Navigation size={13} />
+                                                    {formatDistance(cafe.distanceKm)} away
+                                                </span>
+                                            )}
                                         </div>
 
                                         <p className="tm-cafe-address">
