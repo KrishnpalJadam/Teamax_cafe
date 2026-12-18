@@ -417,3 +417,67 @@ export async function submitFranchiseOpportunityInquiry(slug: string, inquiryDat
   });
   return res.json().catch(() => ({}));
 }
+
+export interface CentrePosMenuCategory {
+  id: string;
+  name: string;
+  parentName?: string | null;
+  itemCount: number;
+}
+
+export interface CentrePosMenuItem {
+  id: string;
+  name: string;
+  price: number;
+  originalPrice: number;
+  taxRate: number;
+  prepTimeMin: number;
+  categoryId: string;
+  categoryName: string;
+  parentCategoryId?: string | null;
+  parentCategoryName?: string | null;
+  description?: string;
+  imageUrl?: string | null;
+  isFeatured?: boolean;
+  isPopular?: boolean;
+}
+
+export interface CentrePosMenuResponse {
+  linkedToPos: boolean;
+  source: 'POS' | 'CMS_FALLBACK';
+  canPlacePosOrder: boolean;
+  cafe: { id: string; name: string; slug: string; currency: string } | null;
+  categories: CentrePosMenuCategory[];
+  items: CentrePosMenuItem[];
+}
+
+export async function getCentrePosMenu(idOrSlug: string): Promise<CentrePosMenuResponse | null> {
+  const cleaned = String(idOrSlug || '').trim();
+  if (!cleaned) return null;
+  return fetchFromApi<CentrePosMenuResponse>(`/centres/${encodeURIComponent(cleaned)}/pos-menu`);
+}
+
+export async function placeCentreOnlineOrder(
+  idOrSlug: string,
+  payload: {
+    customerName: string;
+    customerPhone: string;
+    customerEmail?: string;
+    orderType?: 'TAKEAWAY' | 'DINE_IN';
+    notes?: string;
+    items: { serviceId: string; qty: number }[];
+  }
+) {
+  const cleaned = String(idOrSlug || '').trim();
+  const url = `${API_BASE_URL}/centres/${encodeURIComponent(cleaned)}/online-order`;
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok || json?.success === false) {
+    throw new Error(json?.message || 'Could not place your order. Please try again.');
+  }
+  return json?.data ?? json;
+}
