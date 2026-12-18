@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { useParams, useSearchParams } from "next/navigation";
 import { getFeaturedProducts, getPrimaryOffer, getCommonMenu, getCommonCategories, getCentreBySlugOrId, getCentrePosMenu, getReviews, API_BASE_URL, CentrePosMenuResponse } from "../../lib/api";
-import { extractCentreCoords, formatDistance, formatDuration, useRoadRouteDistance, useUserLocation } from "../../lib/geolocation";
+import { extractCentreCoords, formatDistance, useRoadRouteDistance, useUserLocation } from "../../lib/geolocation";
 import { OnlineOrderModal } from "./OnlineOrderModal";
 
 const ORDERED_DAYS = [
@@ -652,10 +652,7 @@ export function StoreHero() {
                                 title={routeDistance.isRoute ? "Driving route distance" : "Approximate distance"}
                             >
                                 <Navigation size={14} />
-                                {formatDistance(routeDistance.distanceKm)}
-                                {routeDistance.durationMin != null
-                                    ? ` · ${formatDuration(routeDistance.durationMin)} drive`
-                                    : " away"}
+                                {formatDistance(routeDistance.distanceKm)} away
                             </span>
                         ) : centreCoords && locationStatus !== "unsupported" ? (
                             <button

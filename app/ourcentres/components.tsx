@@ -18,7 +18,6 @@ import {
     calculateDistanceKm,
     extractCentreCoords,
     formatDistance,
-    formatDuration,
     GeoCoords,
     useBatchRoadDistances,
     useUserLocation,
@@ -515,10 +514,7 @@ export default function OurCentresContent({
                                                     title={cafe.isRoute ? "Driving route distance" : "Approximate distance"}
                                                 >
                                                     <Navigation size={13} />
-                                                    {formatDistance(cafe.distanceKm)}
-                                                    {cafe.durationMin != null
-                                                        ? ` · ${formatDuration(cafe.durationMin)}`
-                                                        : " away"}
+                                                    {formatDistance(cafe.distanceKm)} away
                                                 </span>
                                             )}
                                         </div>
