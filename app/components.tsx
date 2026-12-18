@@ -171,7 +171,7 @@ export function Footer() {
           <div className="tm-footer-links">
             <Link href="/">Home</Link>
             <Link href="/about-us/">Our Story</Link>
-            <Link href="/our-team/">Our Team</Link>
+            {/* <Link href="/our-team/">Our Team</Link> */}
             <Link href="/menu/">Menu</Link>
             <Link href="/locations/">Cafes</Link>
             <Link href="/cafe-franchise-india/#apply">Franchise</Link>
