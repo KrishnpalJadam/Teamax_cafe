@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { useParams, useSearchParams } from "next/navigation";
 import { getFeaturedProducts, getPrimaryOffer, getCommonMenu, getCommonCategories, getCentreBySlugOrId, getCentrePosMenu, getReviews, API_BASE_URL, CentrePosMenuResponse } from "../../lib/api";
-import { calculateDistanceKm, extractCentreCoords, formatDistance, useUserLocation } from "../../lib/geolocation";
+import { extractCentreCoords, formatDistance, formatDuration, useRoadRouteDistance, useUserLocation } from "../../lib/geolocation";
 import { OnlineOrderModal } from "./OnlineOrderModal";
 
 const ORDERED_DAYS = [
@@ -555,10 +555,7 @@ export function StoreHero() {
     const [showHours, setShowHours] = useState(false);
 
     const centreCoords = useMemo(() => extractCentreCoords(centre), [centre]);
-    const distanceKm = useMemo(
-        () => (userCoords && centreCoords ? calculateDistanceKm(userCoords, centreCoords) : null),
-        [userCoords, centreCoords]
-    );
+    const routeDistance = useRoadRouteDistance(userCoords, centreCoords);
 
     const { isOpen, statusLabel, todayTimingText, todayKey } = useMemo(
         () => getStoreOpenStatus(centre?.timings),
@@ -649,10 +646,16 @@ export function StoreHero() {
                             <Clock3 size={17} />
                             {todayTimingText}
                         </span>
-                        {distanceKm != null ? (
-                            <span className="detailscentres-distance-badge">
+                        {routeDistance != null ? (
+                            <span
+                                className="detailscentres-distance-badge"
+                                title={routeDistance.isRoute ? "Driving route distance" : "Approximate distance"}
+                            >
                                 <Navigation size={14} />
-                                {formatDistance(distanceKm)} away
+                                {formatDistance(routeDistance.distanceKm)}
+                                {routeDistance.durationMin != null
+                                    ? ` · ${formatDuration(routeDistance.durationMin)} drive`
+                                    : " away"}
                             </span>
                         ) : centreCoords && locationStatus !== "unsupported" ? (
                             <button

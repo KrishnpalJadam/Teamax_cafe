@@ -1,16 +1,26 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 export interface GeoCoords {
     lat: number;
     lng: number;
 }
 
+export interface RouteDistance {
+    distanceKm: number;
+    durationMin: number | null;
+    isRoute: boolean;
+}
+
 export type LocationStatus = "idle" | "locating" | "granted" | "denied" | "unsupported";
 
 const STORAGE_KEY = "teamax_user_coords";
 const CACHE_TTL_MS = 15 * 60 * 1000;
+const OSRM_BASE = "https://router.project-osrm.org";
+
+const singleRouteCache = new Map<string, RouteDistance>();
+const batchRouteCache = new Map<string, Record<string, RouteDistance>>();
 
 function isValidCoordPair(lat: number, lng: number): boolean {
     if (!Number.isFinite(lat) || !Number.isFinite(lng)) return false;
@@ -79,6 +89,207 @@ export function formatDistance(km: number): string {
         return `${km.toFixed(1)} km`;
     }
     return `${Math.round(km)} km`;
+}
+
+export function formatDuration(minutes: number): string {
+    if (!Number.isFinite(minutes) || minutes <= 0) return "";
+    if (minutes < 60) {
+        return `${Math.max(1, Math.round(minutes))} min`;
+    }
+    const hrs = Math.floor(minutes / 60);
+    const mins = Math.round(minutes % 60);
+    return mins > 0 ? `${hrs} hr ${mins} min` : `${hrs} hr`;
+}
+
+function createTimedSignal(timeoutMs: number, externalSignal?: AbortSignal) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    const onExternalAbort = () => controller.abort();
+    if (externalSignal) {
+        if (externalSignal.aborted) controller.abort();
+        else externalSignal.addEventListener("abort", onExternalAbort, { once: true });
+    }
+    return {
+        signal: controller.signal,
+        cleanup: () => {
+            clearTimeout(timer);
+            externalSignal?.removeEventListener("abort", onExternalAbort);
+        },
+    };
+}
+
+export async function fetchRoadRouteDistance(
+    from: GeoCoords,
+    to: GeoCoords,
+    signal?: AbortSignal
+): Promise<RouteDistance | null> {
+    const { signal: timedSignal, cleanup } = createTimedSignal(5000, signal);
+    try {
+        const url = `${OSRM_BASE}/route/v1/driving/${from.lng},${from.lat};${to.lng},${to.lat}?overview=false`;
+        const res = await fetch(url, { signal: timedSignal });
+        if (!res.ok) return null;
+        const json = await res.json();
+        const route = json?.routes?.[0];
+        if (typeof route?.distance === "number" && Number.isFinite(route.distance)) {
+            return {
+                distanceKm: route.distance / 1000,
+                durationMin:
+                    typeof route.duration === "number" && Number.isFinite(route.duration)
+                        ? route.duration / 60
+                        : null,
+                isRoute: true,
+            };
+        }
+        return null;
+    } catch {
+        return null;
+    } finally {
+        cleanup();
+    }
+}
+
+export async function fetchRoadDistanceBatch(
+    from: GeoCoords,
+    destinations: Array<{ id: string; coords: GeoCoords }>,
+    signal?: AbortSignal
+): Promise<Record<string, RouteDistance>> {
+    const batch = destinations.slice(0, 40);
+    if (batch.length === 0) return {};
+
+    const { signal: timedSignal, cleanup } = createTimedSignal(6000, signal);
+    try {
+        const coordsParam = [
+            `${from.lng},${from.lat}`,
+            ...batch.map((d) => `${d.coords.lng},${d.coords.lat}`),
+        ].join(";");
+        const url = `${OSRM_BASE}/table/v1/driving/${coordsParam}?sources=0&annotations=distance,duration`;
+        const res = await fetch(url, { signal: timedSignal });
+        if (!res.ok) return {};
+        const json = await res.json();
+        const distances: Array<number | null> = json?.distances?.[0] || [];
+        const durations: Array<number | null> = json?.durations?.[0] || [];
+        const result: Record<string, RouteDistance> = {};
+
+        batch.forEach((dest, i) => {
+            const distM = distances[i + 1];
+            const durS = durations[i + 1];
+            if (typeof distM === "number" && Number.isFinite(distM)) {
+                result[dest.id] = {
+                    distanceKm: distM / 1000,
+                    durationMin: typeof durS === "number" && Number.isFinite(durS) ? durS / 60 : null,
+                    isRoute: true,
+                };
+            }
+        });
+
+        return result;
+    } catch {
+        return {};
+    } finally {
+        cleanup();
+    }
+}
+
+export function useRoadRouteDistance(
+    from: GeoCoords | null,
+    to: GeoCoords | null
+): RouteDistance | null {
+    const cacheKey =
+        from && to
+            ? `${from.lat.toFixed(3)},${from.lng.toFixed(3)}->${to.lat.toFixed(3)},${to.lng.toFixed(3)}`
+            : "";
+
+    const [routeResult, setRouteResult] = useState<RouteDistance | null>(() =>
+        cacheKey ? singleRouteCache.get(cacheKey) || null : null
+    );
+
+    useEffect(() => {
+        if (!from || !to || !cacheKey) {
+            setRouteResult(null);
+            return;
+        }
+
+        const cached = singleRouteCache.get(cacheKey);
+        if (cached) {
+            setRouteResult(cached);
+            return;
+        }
+
+        const controller = new AbortController();
+        fetchRoadRouteDistance(from, to, controller.signal).then((res) => {
+            if (!controller.signal.aborted && res) {
+                singleRouteCache.set(cacheKey, res);
+                setRouteResult(res);
+            }
+        });
+
+        return () => controller.abort();
+    }, [cacheKey, from, to]);
+
+    return useMemo(() => {
+        if (!from || !to) return null;
+        if (routeResult) return routeResult;
+        return {
+            distanceKm: calculateDistanceKm(from, to),
+            durationMin: null,
+            isRoute: false,
+        };
+    }, [from, to, routeResult]);
+}
+
+export function useBatchRoadDistances(
+    from: GeoCoords | null,
+    items: Array<{ id: string; coords: GeoCoords | null }>
+): Record<string, RouteDistance> {
+    const nearestBatch = useMemo(() => {
+        if (!from) return [];
+        return items
+            .filter((item): item is { id: string; coords: GeoCoords } => Boolean(item.coords))
+            .map((item) => ({
+                ...item,
+                approxKm: calculateDistanceKm(from, item.coords),
+            }))
+            .sort((a, b) => a.approxKm - b.approxKm)
+            .slice(0, 40);
+    }, [from, items]);
+
+    const batchKey = useMemo(() => {
+        if (!from || nearestBatch.length === 0) return "";
+        const ids = nearestBatch
+            .map((d) => `${d.id}:${d.coords.lat.toFixed(3)},${d.coords.lng.toFixed(3)}`)
+            .sort()
+            .join("|");
+        return `${from.lat.toFixed(3)},${from.lng.toFixed(3)}::${ids}`;
+    }, [from, nearestBatch]);
+
+    const [roadMap, setRoadMap] = useState<Record<string, RouteDistance>>(() =>
+        batchKey ? batchRouteCache.get(batchKey) || {} : {}
+    );
+
+    useEffect(() => {
+        if (!from || !batchKey || nearestBatch.length === 0) {
+            setRoadMap({});
+            return;
+        }
+
+        const cached = batchRouteCache.get(batchKey);
+        if (cached) {
+            setRoadMap(cached);
+            return;
+        }
+
+        const controller = new AbortController();
+        fetchRoadDistanceBatch(from, nearestBatch, controller.signal).then((res) => {
+            if (!controller.signal.aborted && Object.keys(res).length > 0) {
+                batchRouteCache.set(batchKey, res);
+                setRoadMap(res);
+            }
+        });
+
+        return () => controller.abort();
+    }, [batchKey, from, nearestBatch]);
+
+    return roadMap;
 }
 
 export function useUserLocation() {

@@ -18,7 +18,9 @@ import {
     calculateDistanceKm,
     extractCentreCoords,
     formatDistance,
+    formatDuration,
     GeoCoords,
+    useBatchRoadDistances,
     useUserLocation,
 } from "../lib/geolocation";
 
@@ -171,6 +173,12 @@ export default function OurCentresContent({
 
     const allCafes = dbCafes.length > 0 ? dbCafes : cafes;
 
+    const coordItems = useMemo(
+        () => allCafes.map((c) => ({ id: String(c.id), coords: c.coords ?? extractCentreCoords(c) })),
+        [allCafes]
+    );
+    const roadDistances = useBatchRoadDistances(userCoords, coordItems);
+
     const availableCountries = useMemo(() => {
         return uniqueSortedOptions(allCafes.map((c) => c.country));
     }, [allCafes]);
@@ -234,10 +242,19 @@ export default function OurCentresContent({
         });
 
         const withDistance = filtered.map((cafe) => {
+            const road = roadDistances[String(cafe.id)];
+            if (road) {
+                return {
+                    ...cafe,
+                    distanceKm: road.distanceKm,
+                    durationMin: road.durationMin,
+                    isRoute: true,
+                };
+            }
             const cafeCoords = cafe.coords ?? extractCentreCoords(cafe);
             const distanceKm =
                 userCoords && cafeCoords ? calculateDistanceKm(userCoords, cafeCoords) : null;
-            return { ...cafe, distanceKm };
+            return { ...cafe, distanceKm, durationMin: null, isRoute: false };
         });
 
         if (sortBy === "rating") {
@@ -254,7 +271,7 @@ export default function OurCentresContent({
             if (b.distanceKm != null) return 1;
             return a.name.localeCompare(b.name);
         });
-    }, [allCafes, appliedFilters, sortBy, userCoords]);
+    }, [allCafes, appliedFilters, sortBy, userCoords, roadDistances]);
 
     const activeLocationLabel =
         appliedFilters.locality ||
@@ -493,9 +510,15 @@ export default function OurCentresContent({
                                         <div className="tm-cafe-title-row">
                                             <h3>{cafe.name}</h3>
                                             {cafe.distanceKm != null && (
-                                                <span className="tm-distance">
+                                                <span
+                                                    className="tm-distance"
+                                                    title={cafe.isRoute ? "Driving route distance" : "Approximate distance"}
+                                                >
                                                     <Navigation size={13} />
-                                                    {formatDistance(cafe.distanceKm)} away
+                                                    {formatDistance(cafe.distanceKm)}
+                                                    {cafe.durationMin != null
+                                                        ? ` · ${formatDuration(cafe.durationMin)}`
+                                                        : " away"}
                                                 </span>
                                             )}
                                         </div>
