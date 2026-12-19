@@ -10,7 +10,6 @@ import {
 import { useParams, useSearchParams } from "next/navigation";
 import { getFeaturedProducts, getPrimaryOffer, getCommonMenu, getCommonCategories, getCentreBySlugOrId, getCentrePosMenu, getReviews, API_BASE_URL, CentrePosMenuResponse } from "../../lib/api";
 import { extractCentreCoords, formatDistance, useRoadRouteDistance, useUserLocation } from "../../lib/geolocation";
-import { OnlineOrderModal } from "./OnlineOrderModal";
 
 const ORDERED_DAYS = [
     { key: "monday", label: "Monday" },
@@ -349,9 +348,7 @@ interface StoreContextType {
     commonMenu: any[];
     offer: any;
     posMenu: CentrePosMenuResponse | null;
-    isOrderModalOpen: boolean;
-    openOrderModal: (categoryId?: string) => void;
-    closeOrderModal: () => void;
+    orderUrl: string;
 }
 
 const StoreContext = createContext<StoreContextType>({
@@ -360,9 +357,7 @@ const StoreContext = createContext<StoreContextType>({
     commonMenu: defaultMenuItems,
     offer: defaultOffer,
     posMenu: null,
-    isOrderModalOpen: false,
-    openOrderModal: () => {},
-    closeOrderModal: () => {},
+    orderUrl: "/order/kompally/",
 });
 
 export function useStoreData() {
@@ -403,22 +398,14 @@ export function StoreDataProvider({
     const [commonMenu, setCommonMenu] = useState<any[]>(defaultMenuItems);
     const [offer, setOffer] = useState<any>(defaultOffer);
     const [posMenu, setPosMenu] = useState<CentrePosMenuResponse | null>(null);
-    const [loadingPosMenu, setLoadingPosMenu] = useState<boolean>(true);
-    const [isOrderModalOpen, setIsOrderModalOpen] = useState<boolean>(false);
-    const [initialOrderCategoryId, setInitialOrderCategoryId] = useState<string>("");
 
-    const openOrderModal = (categoryId = "") => {
-        setInitialOrderCategoryId(categoryId || "");
-        setIsOrderModalOpen(true);
-    };
-
-    const closeOrderModal = () => {
-        setIsOrderModalOpen(false);
-    };
+    const orderUrl = useMemo(() => {
+        const resolvedSlug = String(centre?.slug || slugOrId || "kompally").trim();
+        return `/order/${encodeURIComponent(resolvedSlug)}/`;
+    }, [centre?.slug, slugOrId]);
 
     useEffect(() => {
         let isMounted = true;
-        setLoadingPosMenu(true);
 
         async function loadStorePageData() {
             try {
@@ -506,8 +493,6 @@ export function StoreDataProvider({
                 }
             } catch (err) {
                 console.warn("[StorePage] Error loading dynamic store data:", err);
-            } finally {
-                if (isMounted) setLoadingPosMenu(false);
             }
         }
 
@@ -525,31 +510,20 @@ export function StoreDataProvider({
             commonMenu,
             offer,
             posMenu,
-            isOrderModalOpen,
-            openOrderModal,
-            closeOrderModal,
+            orderUrl,
         }),
-        [centre, featuredProducts, commonMenu, offer, posMenu, isOrderModalOpen]
+        [centre, featuredProducts, commonMenu, offer, posMenu, orderUrl]
     );
 
     return (
         <StoreContext.Provider value={value}>
             {children}
-            <OnlineOrderModal
-                isOpen={isOrderModalOpen}
-                onClose={closeOrderModal}
-                centre={centre}
-                slugOrId={slugOrId}
-                posMenu={posMenu}
-                loadingMenu={loadingPosMenu}
-                initialCategoryId={initialOrderCategoryId}
-            />
         </StoreContext.Provider>
     );
 }
 
 export function StoreHero() {
-    const { centre, openOrderModal } = useStoreData();
+    const { centre, orderUrl } = useStoreData();
     const { coords: userCoords, status: locationStatus, requestLocation } = useUserLocation();
     const [activePhoto, setActivePhoto] = useState(1);
     const [showHours, setShowHours] = useState(false);
@@ -711,13 +685,12 @@ export function StoreHero() {
                     )}
 
                     <div className="detailscentres-actions">
-                        <button
-                            type="button"
+                        <a
                             className="detailscentres-btn detailscentres-btn-order"
-                            onClick={() => openOrderModal()}
+                            href={orderUrl}
                         >
                             <ShoppingBag />Online Order
-                        </button>
+                        </a>
 
                         <a
                             className="detailscentres-btn detailscentres-btn-yellow"
@@ -819,7 +792,7 @@ export function StoreFeatures() {
 }
 
 export function StorePromos() {
-    const { offer, centre, openOrderModal } = useStoreData();
+    const { offer, centre, orderUrl } = useStoreData();
     const currentOffer = offer || defaultOffer;
     const locality = centre?.locality || centre?.city || "Kompally";
 
@@ -851,13 +824,12 @@ export function StorePromos() {
                     <h2>Order Online from<br />TeaMax {locality}</h2>
                     <p>Get your favourite tea, coffee and snacks delivered to your doorstep.</p>
                     <div className="detailscentres-delivery-links">
-                        <button
-                            type="button"
-                            onClick={() => openOrderModal()}
-                            style={{ cursor: "pointer", border: "none", fontWeight: 800, background: "#ffed82", color: "#133a27" }}
+                        <a
+                            href={orderUrl}
+                            style={{ fontWeight: 800, background: "#ffed82", color: "#133a27" }}
                         >
                             Order Directly
-                        </button>
+                        </a>
                         <a
                             href={formatExternalUrl(centre?.zomatoUrl, "https://www.zomato.com/")}
                             target="_blank"
@@ -1004,7 +976,7 @@ function resolveStoreCategoryImage(cat: any): string {
 }
 
 export function StoreSections() {
-    const { offer, centre, posMenu, openOrderModal } = useStoreData();
+    const { offer, centre, posMenu, orderUrl } = useStoreData();
     const [categories, setCategories] = useState<any[]>([]);
     const [openFaq, setOpenFaq] = useState(0);
 
@@ -1135,14 +1107,12 @@ export function StoreSections() {
                     </div>
 
                     <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
-                        <button
-                            type="button"
+                        <a
                             className="detailscentres-btn detailscentres-btn-order"
-                            onClick={() => openOrderModal()}
-                            style={{ cursor: "pointer" }}
+                            href={orderUrl}
                         >
                             <ShoppingBag size={16} /> Order Online
-                        </button>
+                        </a>
                         <a className="detailscentres-section-link" href="/menu/">
                             View Full Menu <ArrowRight size={16} />
                         </a>
@@ -1154,17 +1124,11 @@ export function StoreSections() {
                         <a
                             href={
                                 item.isPosCategory
-                                    ? "#menu"
+                                    ? `${orderUrl}?category=${encodeURIComponent(item.id)}`
                                     : item.slug
                                         ? `/menu/?category=${encodeURIComponent(item.slug)}`
                                         : "/menu/"
                             }
-                            onClick={(e) => {
-                                if (item.isPosCategory) {
-                                    e.preventDefault();
-                                    openOrderModal(item.id);
-                                }
-                            }}
                             className="detailscentres-category-card"
                             key={item.id || item.slug || item.name}
                         >
