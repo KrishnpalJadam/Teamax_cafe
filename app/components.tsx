@@ -176,6 +176,7 @@ export function Footer() {
             <Link href="/locations/">Cafes</Link>
             <Link href="/cafe-franchise-india/#apply">Franchise</Link>
             <Link href="/post/">Blog</Link>
+            <Link href="/careers/">Careers</Link>
           </div>
 
         </div>

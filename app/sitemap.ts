@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { BLOG_POSTS } from "./post/blog-data";
+import { getAtsJobs } from "./careers/careers-data";
 import { getBlogs, getCentres, getFranchiseOpportunities } from "./lib/api";
 
 export const revalidate = 60;
@@ -27,6 +28,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ["/reviews/", 0.85, "weekly"],
     ["/offers/", 0.85, "weekly"],
     ["/post/", 0.85, "weekly"],
+    ["/careers/", 0.8, "weekly"],
 
     ["/privacy-policy/", 0.5, "yearly"],
   ];
@@ -137,5 +139,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     console.warn("[sitemap] Failed to fetch centres:", err);
   }
 
-  return [...staticPages, ...blogPages, ...franchisePages, ...centrePages];
+  const careerJobPages: MetadataRoute.Sitemap = getAtsJobs().map((job) => ({
+    url: `${base}/careers/${encodeURIComponent(job.slug)}/`,
+    lastModified: job.postedAt ? new Date(job.postedAt) : STATIC_LAST_MODIFIED,
+    changeFrequency: "weekly" as const,
+    priority: 0.75,
+  }));
+
+  return [...staticPages, ...careerJobPages, ...blogPages, ...franchisePages, ...centrePages];
 }
