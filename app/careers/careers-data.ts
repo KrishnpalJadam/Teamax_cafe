@@ -90,6 +90,10 @@ export interface AtsJob {
   customFormId?: string | null;
   /** Ashoka Group ATS assigned MCQ Assessment Quiz ID (independent of form) */
   customQuizId?: string | null;
+  /** Inline screening form returned by live ATS public API */
+  screeningForm?: AtsScreeningForm | null;
+  /** Inline public-safe MCQ quiz returned by live ATS public API */
+  assessmentQuiz?: AtsAssessmentQuiz | null;
 }
 
 export interface AtsScreeningAnswer {
@@ -277,11 +281,13 @@ export const MOCK_ATS_ASSESSMENT_QUIZZES: Record<string, AtsAssessmentQuiz> = {
 };
 
 export function getJobScreeningForm(job: AtsJob): AtsScreeningForm | null {
+  if (job.screeningForm) return job.screeningForm;
   if (!job.customFormId) return null;
   return MOCK_ATS_SCREENING_FORMS[job.customFormId] || null;
 }
 
 export function getJobAssessmentQuiz(job: AtsJob): AtsAssessmentQuiz | null {
+  if (job.assessmentQuiz) return job.assessmentQuiz;
   if (!job.customQuizId) return null;
   return MOCK_ATS_ASSESSMENT_QUIZZES[job.customQuizId] || null;
 }
@@ -450,6 +456,24 @@ export const MOCK_CAREER_JOBS: AtsJob[] = [
 
 export function getAtsJobs(): AtsJob[] {
   return MOCK_CAREER_JOBS.filter((job) => job.status === "open");
+}
+
+export async function fetchLiveAtsJobs(): Promise<AtsJob[] | null> {
+  if (!ATS_API_BASE_URL) return null;
+  try {
+    const res = await fetch(
+      `${ATS_API_BASE_URL.replace(/\/+$/, "")}/jobs?brand=teamax`,
+      { cache: "no-store" }
+    );
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (Array.isArray(data?.jobs)) {
+      return data.jobs as AtsJob[];
+    }
+    return null;
+  } catch {
+    return null;
+  }
 }
 
 export function getAtsJobBySlug(slug: string): AtsJob | undefined {

@@ -20,18 +20,32 @@ import {
 } from "lucide-react";
 import {
   type AtsJob,
+  fetchLiveAtsJobs,
   getJobScreeningForm,
   getJobAssessmentQuiz,
 } from "./careers-data";
 import { ApplyForm } from "./ApplyForm";
 
-export function CareersClient({ jobs }: { jobs: AtsJob[] }) {
+export function CareersClient({ jobs: initialJobs }: { jobs: AtsJob[] }) {
+  const [jobs, setJobs] = useState<AtsJob[]>(initialJobs);
   const [titleQuery, setTitleQuery] = useState("");
   const [locationQuery, setLocationQuery] = useState("");
   const [selectedDepartment, setSelectedDepartment] = useState("All");
   const [selectedType, setSelectedType] = useState("All");
   const [selectedLocation, setSelectedLocation] = useState("All");
   const [activeApplyJob, setActiveApplyJob] = useState<AtsJob | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchLiveAtsJobs().then((liveJobs) => {
+      if (!cancelled && liveJobs && liveJobs.length > 0) {
+        setJobs(liveJobs);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const departments = useMemo(
     () => ["All", ...Array.from(new Set(jobs.map((j) => j.department))).sort()],
