@@ -62,6 +62,7 @@ export function ApplyForm({
 
   // Step 1: Basic Information
   const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
   const [mobileNumber, setMobileNumber] = useState("");
   const [resumeFile, setResumeFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -93,6 +94,7 @@ export function ApplyForm({
   useEffect(() => {
     setStepIndex(0);
     setFullName("");
+    setEmail("");
     setMobileNumber("");
     setResumeFile(null);
     setScreeningAnswers({});
@@ -177,10 +179,16 @@ export function ApplyForm({
 
   function validateBasicStep(): boolean {
     const trimmedName = fullName.trim();
+    const trimmedEmail = email.trim();
     const digitsOnly = mobileNumber.replace(/\D/g, "");
 
     if (trimmedName.length < 2) {
       setError("Please enter your full name.");
+      return false;
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setError("Please enter a valid email address.");
       return false;
     }
 
@@ -380,6 +388,7 @@ export function ApplyForm({
         organization: job.organization,
         source: "teamax-careers-web",
         fullName: fullName.trim(),
+        email: email.trim(),
         mobileNumber: mobileNumber.trim(),
         resumeFile,
         screeningSubmission: buildScreeningSubmission(),
@@ -502,6 +511,23 @@ export function ApplyForm({
               className="tm-apply-input"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
+            />
+          </div>
+
+          <div className="tm-apply-field">
+            <label htmlFor={`email-${job.id}`}>
+              Email Address <span>*</span>
+            </label>
+            <input
+              id={`email-${job.id}`}
+              name="email"
+              type="email"
+              required
+              autoComplete="email"
+              placeholder="e.g. name@example.com"
+              className="tm-apply-input"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
             />
           </div>
 
@@ -967,6 +993,10 @@ export function ApplyForm({
                 <div>
                   <dt>Mobile Number</dt>
                   <dd>{mobileNumber}</dd>
+                </div>
+                <div>
+                  <dt>Email</dt>
+                  <dd>{email}</dd>
                 </div>
                 <div>
                   <dt>Resume</dt>

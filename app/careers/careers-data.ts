@@ -137,6 +137,7 @@ export interface AtsApplicationPayload {
   organization: "Ashoka Group";
   source: "teamax-careers-web";
   fullName: string;
+  email: string;
   mobileNumber: string;
   resumeFile: File;
   screeningSubmission?: AtsScreeningSubmission;
@@ -520,6 +521,7 @@ export async function submitAtsApplication(
     formData.append("organization", payload.organization);
     formData.append("source", payload.source);
     formData.append("fullName", payload.fullName.trim());
+    formData.append("email", payload.email.trim());
     formData.append("mobileNumber", payload.mobileNumber.trim());
     formData.append("resume", payload.resumeFile, payload.resumeFile.name);
 
