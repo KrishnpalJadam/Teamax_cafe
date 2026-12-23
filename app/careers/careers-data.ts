@@ -455,7 +455,7 @@ export const MOCK_CAREER_JOBS: AtsJob[] = [
 ];
 
 export function getAtsJobs(): AtsJob[] {
-  return MOCK_CAREER_JOBS.filter((job) => job.status === "open");
+  return [];
 }
 
 export async function fetchLiveAtsJobs(): Promise<AtsJob[] | null> {
@@ -476,11 +476,28 @@ export async function fetchLiveAtsJobs(): Promise<AtsJob[] | null> {
   }
 }
 
-export function getAtsJobBySlug(slug: string): AtsJob | undefined {
-  const normalized = slug.trim().toLowerCase();
-  return MOCK_CAREER_JOBS.find(
-    (job) => job.slug.toLowerCase() === normalized && job.status === "open"
-  );
+export async function fetchLiveAtsJobBySlug(slug: string): Promise<AtsJob | null> {
+  if (ATS_API_BASE_URL) {
+    try {
+      const res = await fetch(
+        `${ATS_API_BASE_URL.replace(/\/+$/, "")}/jobs/${encodeURIComponent(slug)}`,
+        { cache: "no-store" }
+      );
+      if (res.ok) {
+        const data = await res.json();
+        if (data?.job) {
+          return data.job as AtsJob;
+        }
+      }
+    } catch {
+      // Fallback to static mock job below
+    }
+  }
+  return null;
+}
+
+export function getAtsJobBySlug(_slug: string): AtsJob | undefined {
+  return undefined;
 }
 
 /**
@@ -536,19 +553,7 @@ export async function submitAtsApplication(
     } as AtsApplicationResult;
   }
 
-  // Static demo mode — clearly flagged as mock so we never pretend it saved to live ATS
-  await new Promise((resolve) => setTimeout(resolve, 600));
-
-  const randomSuffix = Math.floor(10000 + Math.random() * 90000);
-
-  return {
-    success: true,
-    isMockSubmission: true,
-    applicationId: `DEMO-ATS-${randomSuffix}`,
-    atsJobId: payload.atsJobId,
-    linkedFormId: payload.screeningSubmission?.customFormId ?? null,
-    linkedQuizId: payload.quizSubmission?.customQuizId ?? null,
-    message:
-      "Demo preview completed: your application and assessment responses were validated and structured for Ashoka Group ATS. (Static demo mode — live ATS API endpoint is not connected yet.)",
-  };
+  throw new Error(
+    "Careers application service is currently unavailable. Please try again shortly."
+  );
 }

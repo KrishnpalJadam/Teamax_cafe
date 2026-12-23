@@ -38,7 +38,7 @@ export function CareersClient({ jobs: initialJobs }: { jobs: AtsJob[] }) {
   useEffect(() => {
     let cancelled = false;
     fetchLiveAtsJobs().then((liveJobs) => {
-      if (!cancelled && liveJobs && liveJobs.length > 0) {
+      if (!cancelled && liveJobs) {
         setJobs(liveJobs);
       }
     });

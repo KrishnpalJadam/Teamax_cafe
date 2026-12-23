@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import { Header, Footer, JsonLd } from "../components";
-import { getAtsJobs } from "./careers-data";
+import { fetchLiveAtsJobs } from "./careers-data";
 import { CareersClient } from "./CareersClient";
 import "./careers.css";
 
-export const dynamic = "force-static";
+export const dynamic = "force-dynamic";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.teamaxcafe.in";
 
@@ -40,8 +40,8 @@ export const metadata: Metadata = {
   },
 };
 
-export default function CareersPage() {
-  const jobs = getAtsJobs();
+export default async function CareersPage() {
+  const jobs = (await fetchLiveAtsJobs()) || [];
 
   const careersSchema = {
     "@context": "https://schema.org",

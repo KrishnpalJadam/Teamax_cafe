@@ -14,15 +14,14 @@ import {
 } from "lucide-react";
 import { Header, Footer, JsonLd } from "../../components";
 import {
-  getAtsJobs,
-  getAtsJobBySlug,
+  fetchLiveAtsJobBySlug,
   getJobScreeningForm,
   getJobAssessmentQuiz,
 } from "../careers-data";
 import { ApplyForm } from "../ApplyForm";
 import "../careers.css";
 
-export const dynamic = "force-static";
+export const dynamic = "force-dynamic";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://www.teamaxcafe.in";
 
@@ -30,13 +29,9 @@ type PageProps = {
   params: Promise<{ slug: string }>;
 };
 
-export async function generateStaticParams() {
-  return getAtsJobs().map((job) => ({ slug: job.slug }));
-}
-
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const job = getAtsJobBySlug(slug);
+  const job = await fetchLiveAtsJobBySlug(slug);
 
   if (!job) {
     return {
@@ -71,7 +66,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function CareerJobDetailPage({ params }: PageProps) {
   const { slug } = await params;
-  const job = getAtsJobBySlug(slug);
+  const job = await fetchLiveAtsJobBySlug(slug);
 
   if (!job) {
     notFound();
