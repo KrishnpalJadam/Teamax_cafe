@@ -463,7 +463,7 @@ export async function fetchLiveAtsJobs(): Promise<AtsJob[] | null> {
   if (!ATS_API_BASE_URL) return null;
   try {
     const res = await fetch(
-      `${ATS_API_BASE_URL.replace(/\/+$/, "")}/jobs?brand=teamax`,
+      `${ATS_API_BASE_URL.replace(/\/+$/, "")}/jobs`,
       { cache: "no-store" }
     );
     if (!res.ok) return null;
